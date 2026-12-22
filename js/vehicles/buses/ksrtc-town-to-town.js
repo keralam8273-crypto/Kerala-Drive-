@@ -27,6 +27,6 @@ export function createVehicle() {
     secondary: 0x7c2d12,
     boardTitle: 'TOWN TO TOWN',
     boardSub: 'ടൗൺ ടു ടൗൺ',
-    plate: 'KL-15-A-1002',
+    plate: 'KL-00-BUS',
   });
 }

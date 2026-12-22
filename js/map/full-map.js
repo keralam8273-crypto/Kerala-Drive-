@@ -1,5 +1,6 @@
 // File: js/map/full-map.js
 import { MAP_COLOR_CODES, landmarkColor } from './color-codes.js';
+import { getRailCenterX } from '../roads/rail-track-multi.js';
 
 export function createFullMap(bookmarks, onFastTravel) {
   const overlay = document.getElementById('full-map-overlay');
@@ -70,7 +71,7 @@ export function createFullMap(bookmarks, onFastTravel) {
     ctx.beginPath();
     for (let sy = 0; sy <= h; sy += 12) {
       const wz = cz + (h / 2 - sy) / scale;
-      const sx = w / 2 + (getRoadCenterX(wz) + 46 - cx) * scale;
+      const sx = w / 2 + (getRailCenterX(wz, getRoadCenterX) - cx) * scale;
       if (sy === 0) ctx.moveTo(sx, sy);
       else ctx.lineTo(sx, sy);
     }

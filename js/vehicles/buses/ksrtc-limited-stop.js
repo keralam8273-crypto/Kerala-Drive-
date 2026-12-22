@@ -27,6 +27,6 @@ export function createVehicle() {
     secondary: 0xfacc15,
     boardTitle: 'LIMITED STOP FP',
     boardSub: 'ലിമിറ്റഡ് സ്റ്റോപ്പ്',
-    plate: 'KL-15-A-1004',
+    plate: 'KL-00-BUS',
   });
 }

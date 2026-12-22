@@ -1,948 +1,363 @@
 ================================================================================
-KERALA ROADS 3D — DEVELOPER LOG & ARCHITECTURE MANIFEST (DEV_LOG.txt)
+  KERALA ROADS 3D — PROJECT DEV LOG & ARCHITECTURE MANIFEST
 ================================================================================
-Generated: 2026-12-22
-Project Type: Zero-Build Native ES Modules 3D Procedural Driving Game (Three.js)
-Deployment Target: GitHub Pages (Direct static hosting, NO build step required)
-                   + AI Studio Vite dev preview (raw /js, /css, /assets serving)
+Version:          v1.3.0
+Architecture:     Zero-Build Native ES Modules (Three.js v0.170.0 via CDN importmap)
+Deployment:       GitHub Pages Ready (no bundler, no Node runtime required)
+Counts:           233 JS modules | 17 CSS files | 3 SVG branding assets
+Strict Rules:     NO humans/animals | Solid BLACK tinted windows | NO instrumental BGM
+                  Safe fictional KL-00 plates | Realistic landmark spacing (360m+)
+                  Zero-Combined Single-Responsibility Architecture
 
-STRICT GLOBAL RULES
--------------------
-1. NO humans and NO animals anywhere (vehicles, flags, notice boards, SVGs).
-2. ALL vehicles have solid BLACK TINTED WINDOWS (no interiors or drivers visible).
-3. NO instrumental background music (procedural Web Audio SFX + optional vocal humming).
-4. Realistic procedural landmark spacing (major landmarks spaced 3 chunks / 360m apart).
-5. Zero-Combined Single-Responsibility Architecture (one file per concern).
-6. Indian/Kerala LEFT-HAND DRIVE (+X forward lanes heading +Z; -X oncoming lanes heading -Z).
+--------------------------------------------------------------------------------
+CHANGELOG — v1.3.0 (360° World, Transparent HUD, Controllers, Aircraft & Android Nav)
+--------------------------------------------------------------------------------
+- SMART PROXIMITY SENSORS (js/sensors/*): Removed false road-edge distance trigger.
+  Sensor alarm & #sensor-danger-pill now remain completely SILENT during normal
+  driving, cruising, or open parking. Triggers ONLY on real collision risk
+  (< 2.5m obstacle gap or fast closing TTC < 1.1s) and stops when steering away.
+- TRUE 360° 2D RADIAL OPEN-WORLD CHUNKS (js/core/chunk-pool.js + main.js):
+  Upgraded from 1D Z-only strips to a full 2D chunk grid ("ix,iz"). Driving
+  off-road anywhere continuously streams rolling hills, coconut palms, canopy
+  trees, village ponds, dirt tracks & Nalukettu houses with ZERO empty void edges.
+- WATER-TO-BOAT TRANSITION (js/core/world-transitions.js): Detects sea, backwaters,
+  harbour & off-road ponds; gently slows/sinks vehicle, spawns a visible approaching
+  3D boat mesh alongside with "Board Boat" prompt, and reverses cleanly ashore.
+- WIDER CLEANER ROADS & REAL BRANCHING JUNCTIONS (procedural-loader.js, SH/NH presets,
+  junction-3way.js, junction-4way.js): Widened SH to 14m, NH 4-lane to 20-21m,
+  NH 6-lane to 24m. Replaced harsh yellow center lines with subtle white dashed
+  lane dividers, solid white edge lines & charcoal asphalt. Upgraded 3-way (140m)
+  and 4-way (280m) intersections with crosswalks, aprons, and corner signal poles.
+- SMART AUTO-DRIVE OVERRIDE & ROAD RECOVERY (autodrive-override.js,
+  autodrive-road-recovery.js): Brake stops & resumes; Gas speeds up & resumes;
+  manual steering overrides anywhere and gently recovers to nearest road or active
+  navigation arrow upon release.
+- SAFE FICTIONAL PLATES (js/vehicles/mods/mod-plates.js + all vehicles): Eliminated
+  real-looking Kerala RTO codes across 18 vehicle files; enforces IND | KL-00-*
+  (SIM/BUS/AUTO/TRK/SUV/AMB/POL/TRC/VAN/DBL/FLY) with sanitizer guard.
+- TRANSPARENT GHOST-STYLE TWO-HANDED HUD (base-layout.css, minimap.css, speedometer.css,
+  indicators.css, phone-frame.css, responsive.css): Subtle outlines
+  (rgba(255,255,255,0.04) / 1px rgba(255,255,255,0.35)), symmetrical multi-touch
+  lower corners, Portrait & Landscape responsive layout.
+- VEHICLE-SPECIFIC CONTROLLERS (js/core/controllers/): ctrl-car-bus.js,
+  ctrl-auto-scooter.js, ctrl-train.js (notch slider + track switch + horn),
+  ctrl-boat-ship.js (helm + F/N/R lever), ctrl-airplane.js (vertical thrust lever,
+  SEPARATE Bank/Roll lean + Yaw/Rudder flat turn + Pitch, NO hovering/stall physics),
+  ctrl-helicopter.js (collective slider, Hover Lock toggle, yaw, strafe, tilt).
+- NEW AIRCRAFT MODELS (all with solid BLACK tinted glass): airplane-prop.js,
+  airplane-jet.js, helicopter.js (now 32 total spawnable vehicles in Fleet).
+- VANDE BHARAT EXPLICIT 10-COACH SPECS: Updated vande-bharat-blue.js & saffron.js.
+- ANDROID PHONE LAUNCHER & NAV BAR (app-history.js, nav-bar.js, phone-nav-bar.css):
+  Translucent bottom Back (◁), Home (○), Recents (▢) visual card switcher.
 
-EXACT FILE COUNTS
------------------
-Total Game Files (index.html + site.webmanifest + DEV_LOG.txt + assets + css + js): 231
-  root (index.html, site.webmanifest, DEV_LOG.txt): 3
-  assets/: 3
-  css/: 16
-  js/audio/: 8
-  js/biomes/: 16
-  js/buildings/: 25
-  js/core/: 15
-  js/diagnostics/: 5
-  js/map/: 5
-  js/menu/: 7
-  js/phone/: 18
-  js/roads/: 46
-  js/sensors/: 4
-  js/traffic/: 11
-  js/vehicles/: 42
-  js/weather/: 7
+--------------------------------------------------------------------------------
+PREVIOUS RELEASES
+--------------------------------------------------------------------------------
+- v1.2.0: Locked zero-roll level camera, optional Tilt-to-Steer gyro, removed black
+  box under minimap, real 3D reverse camera, circular minimap + pink nav arrow,
+  footpaths, centered signage, curved multi-track railway, sky gradient dome.
+- v1.1.1: Fixed Vite pre-transform resolution of bare "three" imports in dev server.
+- v1.1.0: Smart AI NPC traffic, ship traffic, menu/save system, diagnostics & SVGs.
+- v1.0.0: Initial zero-build Kerala Roads 3D core, 16 biomes, 11 highways, 25 buildings.
 
-ARCHITECTURE & CONVENTIONS
---------------------------
-- Three.js v0.170.0 loaded via <script type="importmap"> from jsDelivr CDN.
-- vite.config.ts includes raw static middleware serving /js, /css, /assets,
-  /site.webmanifest, and /DEV_LOG.txt unchanged so ES Module importmap works in
-  AI Studio preview identically to GitHub Pages.
-- Coordinate system: Road progresses along +Z; forward left-hand lane offset is +X;
-  oncoming (-Z) left-hand lane offset is -X.
-- Per-chunk metadata (roadMats, flags, lamps, signalZones, landmark) is stored on
-  each chunk entry and disposed cleanly when pruned — zero unbounded array leaks.
-- NPC vehicles reuse js/vehicles/ meshes with dynamic SpotLights stripped for FPS.
-- Web Audio unlocks only after first user interaction; silenced on PAUSED/MENU.
-- Save state persisted in localStorage under key "kerala_roads_3d_save_v1".
+--------------------------------------------------------------------------------
+FULL PROJECT AUDIT SUMMARY
+--------------------------------------------------------------------------------
+COMPLETED: 10 KSRTC buses + Double Decker | Vande Bharat Blue/Saffron (10 coaches) |
+  2-track curved railway with overhead catenary | Amrit Bharat station | ICAO airport
+  lighting + monumental Indian flag | 11 Kerala org/party flags + notice boards |
+  2-floor rolling-shutter shops & glass commercial buildings | Footpaths + centered
+  signage | Android phone + 11 apps + Back/Home/Recents nav bar | Real 3D reverse
+  camera | Collision-only proximity alarm | Zero-roll default + optional tilt-steer |
+  360° 2D chunks + branching junctions | Water-to-boat rescue spawn | Auto-Drive
+  override/recovery | 6 transparent vehicle controllers + Airplane/Heli | Safe KL-00
+  plates | AI NPC overtaking/reverse-unblock | Start/Pause/Save/Quit | Diagnostics
+  & Cache Reset | logo.svg, favicon.svg, og-preview.svg | DEV_LOG.txt.
+REMAINING / OPTIONAL POLISH:
+  - Dedicated houseboat.js Kerala Kettuvallam mesh (boats currently include ship,
+    speedboat, and Ro-Ro ferry).
+  - Infinite recursive branching road generation across far lateral 2D chunks
+    (currently 140m/280m connected crossroad arms extend into adjacent chunks).
+  - Live audio synthesis profiles unique to jet turbine & helicopter rotor wash.
 
-COMPLETE FILE DIRECTORY, EXPORTS & IMPORTERS
---------------------------------------------
+--------------------------------------------------------------------------------
+DIRECTORY BREAKDOWN (JS)
+--------------------------------------------------------------------------------
+  js/audio                 8 files
+  js/biomes                16 files
+  js/buildings             25 files
+  js/core                  26 files
+  js/diagnostics           5 files
+  js/map                   8 files
+  js/menu                  7 files
+  js/phone                 20 files
+  js/roads                 49 files
+  js/sensors               4 files
+  js/traffic               11 files
+  js/vehicles              47 files
+  js/weather               7 files
 
-[ROOT]
-  index.html — Entry point, importmap, CSS links, OG/Twitter/manifest tags, HUD, Start/Pause/Crash overlays.
-  site.webmanifest — PWA-ready web app manifest referencing assets/favicon.svg.
-  DEV_LOG.txt — This developer manifest, counts, architecture notes, and changelog.
+--------------------------------------------------------------------------------
+CSS FILES
+--------------------------------------------------------------------------------
+  css/base-layout.css
+  css/crash-overlay.css
+  css/full-map.css
+  css/indicators.css
+  css/minimap.css
+  css/notifications.css
+  css/pause-menu.css
+  css/phone-frame.css
+  css/phone-nav-bar.css
+  css/phone-widgets.css
+  css/rear-view-mirror.css
+  css/responsive.css
+  css/reverse-camera.css
+  css/sensor-alert.css
+  css/speedometer.css
+  css/start-menu.css
+  css/status-bar.css
 
-[ASSETS]
-  assets/favicon.svg — Vector brand/social graphic (zero humans/animals).
-  assets/logo.svg — Vector brand/social graphic (zero humans/animals).
-  assets/og-preview.svg — Vector brand/social graphic (zero humans/animals).
+--------------------------------------------------------------------------------
+BRANDING ASSETS
+--------------------------------------------------------------------------------
+  assets/favicon.svg
+  assets/logo.svg
+  assets/og-preview.svg
 
-[CSS]
-  css/base-layout.css — Single-responsibility stylesheet (base layout).
-  css/crash-overlay.css — Single-responsibility stylesheet (crash overlay).
-  css/full-map.css — Single-responsibility stylesheet (full map).
-  css/indicators.css — Single-responsibility stylesheet (indicators).
-  css/minimap.css — Single-responsibility stylesheet (minimap).
-  css/notifications.css — Single-responsibility stylesheet (notifications).
-  css/pause-menu.css — Single-responsibility stylesheet (pause menu).
-  css/phone-frame.css — Single-responsibility stylesheet (phone frame).
-  css/phone-widgets.css — Single-responsibility stylesheet (phone widgets).
-  css/rear-view-mirror.css — Single-responsibility stylesheet (rear view mirror).
-  css/responsive.css — Single-responsibility stylesheet (responsive).
-  css/reverse-camera.css — Single-responsibility stylesheet (reverse camera).
-  css/sensor-alert.css — Single-responsibility stylesheet (sensor alert).
-  css/speedometer.css — Single-responsibility stylesheet (speedometer).
-  css/start-menu.css — Single-responsibility stylesheet (start menu).
-  css/status-bar.css — Single-responsibility stylesheet (status bar).
-
-[JAVASCRIPT MODULES]
-  js/audio/audio-manager.js
-    Purpose  : Central Web Audio manager (NO instrumental background music)
-    Exports  : createAudioManager
-    Importers: js/core/main.js
-  js/audio/crossing-bell.js
-    Purpose  : crossing bell
-    Exports  : createCrossingBellAudio
-    Importers: js/core/main.js
-  js/audio/engine.js
-    Purpose  : Procedural engine tone synthesized with dual oscillators + lowpass filter
-    Exports  : createEngineAudio
-    Importers: js/core/main.js
-  js/audio/horns.js
-    Purpose  : Procedural vehicle horns (Standard, Air Horn, KSRTC Dual, Classic Auto, Train Horn, Ship Foghorn)
-    Exports  : HORN_PRESETS, createHornAudio
-    Importers: js/core/main.js, js/phone/apps/garage-app.js
-  js/audio/rain-sound.js
-    Purpose  : rain sound
-    Exports  : createRainSound
-    Importers: js/core/main.js
-  js/audio/vocal-humming.js
-    Purpose  : Optional vocal-only humming track synthesized via formant bandpass filters (NO instruments)
-    Exports  : createVocalHumming
-    Importers: js/core/main.js
-  js/audio/wave-sound.js
-    Purpose  : wave sound
-    Exports  : createWaveSound
-    Importers: js/core/main.js
-  js/audio/wind-sound.js
-    Purpose  : wind sound
-    Exports  : createWindSound
-    Importers: js/core/main.js
-  js/biomes/backwater-village.js
-    Purpose  : backwater village
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/chinatown.js
-    Purpose  : chinatown
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/dam-reservoir.js
-    Purpose  : dam reservoir
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/dense-forest.js
-    Purpose  : dense forest
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/desert.js
-    Purpose  : desert
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/farmland.js
-    Purpose  : farmland
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/harbour.js
-    Purpose  : harbour
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/heritage-zone.js
-    Purpose  : heritage zone
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/hill-station.js
-    Purpose  : hill station
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/industrial-area.js
-    Purpose  : industrial area
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/kerala-village.js
-    Purpose  : kerala village
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/mega-city.js
-    Purpose  : mega city
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/quarry.js
-    Purpose  : quarry
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/sea-side.js
-    Purpose  : sea side
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/snow-mountains.js
-    Purpose  : snow mountains
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/biomes/urban-town.js
-    Purpose  : urban town
-    Exports  : BIOME
-    Importers: js/core/main.js
-  js/buildings/airport.js
-    Purpose  : airport
-    Exports  : buildAirport
-    Importers: js/core/main.js
-  js/buildings/auto-stand.js
-    Purpose  : auto stand
-    Exports  : buildAutoStand
-    Importers: js/core/main.js
-  js/buildings/bus-stand.js
-    Purpose  : bus stand
-    Exports  : buildBusStand
-    Importers: js/core/main.js
-  js/buildings/bus-stop.js
-    Purpose  : bus stop
-    Exports  : buildBusStop
-    Importers: js/core/main.js
-  js/buildings/church.js
-    Purpose  : church
-    Exports  : buildChurch
-    Importers: js/core/main.js
-  js/buildings/commercial-glass.js
-    Purpose  : commercial glass
-    Exports  : buildCommercialGlass
-    Importers: js/core/main.js
-  js/buildings/ev-charger.js
-    Purpose  : ev charger
-    Exports  : buildEvCharger
-    Importers: js/core/main.js
-  js/buildings/fuel-station.js
-    Purpose  : fuel station
-    Exports  : buildFuelStation
-    Importers: js/core/main.js
-  js/buildings/hospital.js
-    Purpose  : hospital
-    Exports  : buildHospital
-    Importers: js/core/main.js
-  js/buildings/lighthouse.js
-    Purpose  : lighthouse
-    Exports  : buildLighthouse
-    Importers: js/core/main.js
-  js/buildings/madrasa.js
-    Purpose  : madrasa
-    Exports  : buildMadrasa
-    Importers: js/core/main.js
-  js/buildings/mosque.js
-    Purpose  : mosque
-    Exports  : buildMosque
-    Importers: js/core/main.js
-  js/buildings/nalukettu.js
-    Purpose  : nalukettu
-    Exports  : buildNalukettu
-    Importers: js/core/main.js
-  js/buildings/org-district-hq.js
-    Purpose  : org district hq
-    Exports  : buildOrgDistrictHq
-    Importers: js/core/main.js
-  js/buildings/org-unit-office.js
-    Purpose  : org unit office
-    Exports  : buildOrgUnitOffice
-    Importers: js/core/main.js
-  js/buildings/party-office.js
-    Purpose  : party office
-    Exports  : buildPartyOffice
-    Importers: js/core/main.js
-  js/buildings/police-station.js
-    Purpose  : police station
-    Exports  : buildPoliceStation
-    Importers: js/core/main.js
-  js/buildings/railway-amrit-bharat.js
-    Purpose  : railway amrit bharat
-    Exports  : buildAmritBharatStation
-    Importers: js/core/main.js
-  js/buildings/railway-station.js
-    Purpose  : railway station
-    Exports  : buildRailwayStation
-    Importers: js/core/main.js
-  js/buildings/ration-shop.js
-    Purpose  : ration shop
-    Exports  : buildRationShop
-    Importers: js/core/main.js
-  js/buildings/school.js
-    Purpose  : school
-    Exports  : buildSchool
-    Importers: js/core/main.js
-  js/buildings/shop-2floor.js
-    Purpose  : shop 2floor
-    Exports  : buildShop2Floor
-    Importers: js/core/main.js
-  js/buildings/taxi-stand.js
-    Purpose  : taxi stand
-    Exports  : buildTaxiStand
-    Importers: js/core/main.js
-  js/buildings/temple.js
-    Purpose  : temple
-    Exports  : buildTemple
-    Importers: js/core/main.js
-  js/buildings/weighbridge.js
-    Purpose  : weighbridge
-    Exports  : buildWeighbridge
-    Importers: js/core/main.js
-  js/core/camera-360.js
-    Purpose  : camera 360
-    Exports  : createCamera360State, attachCamera360Controls, updateCamera360
-    Importers: js/core/main.js
-  js/core/camera-chase.js
-    Purpose  : camera chase
-    Exports  : updateChaseCamera
-    Importers: js/core/main.js
-  js/core/camera-hood.js
-    Purpose  : camera hood
-    Exports  : updateHoodCamera
-    Importers: js/core/main.js
-  js/core/camera-orbit.js
-    Purpose  : camera orbit
-    Exports  : createOrbitCameraState, updateOrbitCamera
-    Importers: js/core/main.js
-  js/core/camera-rear-view.js
-    Purpose  : Draws a crisp real-time rear-view mirror reflection on the mirror canvas
-    Exports  : createRearViewMirror
-    Importers: js/core/main.js
-  js/core/camera-reverse.js
-    Purpose  : Auto-popup reverse backup camera with colored distance guide lines
-    Exports  : createReverseCamera
-    Importers: js/core/main.js
-  js/core/chunk-pool.js
-    Purpose  : Manages active 3D road/terrain chunks with clean pooling & safe disposal (no leaked texture disposal)
-    Exports  : createChunkPool
-    Importers: js/core/main.js
-  js/core/controls-keyboard.js
-    Purpose  : controls keyboard
-    Exports  : createKeyboardControls
-    Importers: js/core/main.js
-  js/core/controls-touch.js
-    Purpose  : controls touch
-    Exports  : createTouchControls
-    Importers: js/core/main.js
-  js/core/keybindings.js
-    Purpose  : keybindings
-    Exports  : KEYBINDINGS, createKeybindHelpText
-    Importers: (entry/unused)
-  js/core/lighting.js
-    Purpose  : lighting
-    Exports  : createLighting
-    Importers: js/core/main.js
-  js/core/main.js
-    Purpose  : Central orchestrator for Kerala Roads 3D (Zero-Build Native ES Modules)
-    Exports  : (none)
-    Importers: index.html (<script type=module>)
-  js/core/procedural-loader.js
-    Purpose  : Generates procedural CanvasTextures with proper SRGBColorSpace & anisotropy
-    Exports  : makeCanvasTexture, createRoadTexture, createShutterTexture, createCurtainGlassTexture, createSignTexture, createPlateTexture
-    Importers: js/buildings/airport.js, js/buildings/auto-stand.js, js/buildings/bus-stand.js, js/buildings/commercial-glass.js, js/buildings/ev-charger.js, js/buildings/fuel-station.js, js/buildings/hospital.js, js/buildings/madrasa.js, js/buildings/org-district-hq.js, js/buildings/org-unit-office.js, js/buildings/party-office.js, js/buildings/police-station.js, js/buildings/railway-amrit-bharat.js, js/buildings/railway-station.js, js/buildings/ration-shop.js, js/buildings/school.js, js/buildings/shop-2floor.js, js/buildings/taxi-stand.js, js/buildings/weighbridge.js, js/core/main.js, js/roads/ferry-crossing.js, js/roads/props/flags/flag-bjp.js, js/roads/props/flags/flag-cpi.js, js/roads/props/flags/flag-cpim.js, js/roads/props/flags/flag-dyfi.js, js/roads/props/flags/flag-inc.js, js/roads/props/flags/flag-india-giant.js, js/roads/props/flags/flag-iuml.js, js/roads/props/flags/flag-samastha.js, js/roads/props/flags/flag-sksbv.js, js/roads/props/flags/flag-skssf.js, js/roads/props/flags/flag-sys.js, js/roads/props/flags/flag-youth-congress.js, js/roads/props/milestone.js, js/roads/props/notice-board.js, js/roads/props/welcome-arch.js, js/roads/sports-track.js, js/roads/toll-booth.js, js/vehicles/base-physics.js, js/vehicles/buses/ksrtc-ordinary.js, js/vehicles/mods/mod-plates.js, js/vehicles/roro-ferry.js
-  js/core/renderer.js
-    Purpose  : renderer
-    Exports  : detectSoftwareWebGL, createRenderer
-    Importers: js/core/main.js
-  js/core/world-transitions.js
-    Purpose  : Handles seamless Land <-> Sea transitions (sinking car -> Ship prompt, Ship -> shore Car prompt)
-    Exports  : createWorldTransitions
-    Importers: js/core/main.js
-  js/diagnostics/cache-reset.js
-    Purpose  : cache reset
-    Exports  : resetGameCacheAndReload
-    Importers: js/diagnostics/crash-overlay-ui.js
-  js/diagnostics/crash-log-builder.js
-    Purpose  : crash log builder
-    Exports  : buildCrashLog
-    Importers: js/core/main.js, js/diagnostics/error-handler.js
-  js/diagnostics/crash-overlay-ui.js
-    Purpose  : crash overlay ui
-    Exports  : createCrashOverlayUI
-    Importers: js/core/main.js
-  js/diagnostics/error-handler.js
-    Purpose  : error handler
-    Exports  : installErrorHandler
-    Importers: js/core/main.js
-  js/diagnostics/lag-monitor.js
-    Purpose  : lag monitor
-    Exports  : createLagMonitor
-    Importers: js/core/main.js
-  js/map/bookmark-pins.js
-    Purpose  : bookmark pins
-    Exports  : createBookmarkStore
-    Importers: js/core/main.js
-  js/map/color-codes.js
-    Purpose  : color codes
-    Exports  : MAP_COLOR_CODES, landmarkColor
-    Importers: js/map/full-map.js, js/map/minimap.js
-  js/map/fast-travel.js
-    Purpose  : fast travel
-    Exports  : executeFastTravel
-    Importers: js/core/main.js
-  js/map/full-map.js
-    Purpose  : full map
-    Exports  : createFullMap
-    Importers: js/core/main.js
-  js/map/minimap.js
-    Purpose  : minimap
-    Exports  : createMinimap
-    Importers: js/core/main.js
-  js/menu/pause-menu.js
-    Purpose  : pause menu
-    Exports  : createPauseMenu
-    Importers: js/core/main.js
-  js/menu/quit-game.js
-    Purpose  : quit game
-    Exports  : executeQuitGame
-    Importers: js/core/main.js
-  js/menu/resume-game.js
-    Purpose  : resume game
-    Exports  : executeResumeGame
-    Importers: js/core/main.js
-  js/menu/save-state.js
-    Purpose  : save state
-    Exports  : saveGameState, loadGameState, hasSavedState, clearSavedState
-    Importers: js/core/main.js, js/menu/quit-game.js, js/menu/start-new-game.js, js/menu/start-screen.js
-  js/menu/start-new-game.js
-    Purpose  : start new game
-    Exports  : executeStartNewGame
-    Importers: js/core/main.js
-  js/menu/start-screen.js
-    Purpose  : start screen
-    Exports  : createStartScreen
-    Importers: js/core/main.js
-  js/menu/state-manager.js
-    Purpose  : state manager
-    Exports  : GAME_STATES, createStateManager
-    Importers: js/core/main.js, js/menu/quit-game.js, js/menu/resume-game.js, js/menu/start-new-game.js
-  js/phone/apps/audio-app.js
-    Purpose  : Separate sliders for Engine, Rain, Wind, Ocean Waves + optional Vocal-Only Humming (NO instrumental music)
-    Exports  : renderAudioApp
-    Importers: js/core/main.js
-  js/phone/apps/call.js
-    Purpose  : call
-    Exports  : renderCallApp
-    Importers: js/core/main.js
-  js/phone/apps/camera-app.js
-    Purpose  : camera app
-    Exports  : renderCameraApp
-    Importers: js/core/main.js
-  js/phone/apps/contacts.js
-    Purpose  : STRICTLY vehicle names ONLY with emoji profile avatars — NO human names
-    Exports  : renderContactsApp
-    Importers: js/core/main.js
-  js/phone/apps/garage-app.js
-    Purpose  : garage app
-    Exports  : renderGarageApp
-    Importers: js/core/main.js
-  js/phone/apps/map-app.js
-    Purpose  : map app
-    Exports  : renderMapApp
-    Importers: js/core/main.js
-  js/phone/apps/messages.js
-    Purpose  : messages
-    Exports  : renderMessagesApp
-    Importers: js/core/main.js
-  js/phone/apps/recover-app.js
-    Purpose  : recover app
-    Exports  : renderRecoverApp
-    Importers: js/core/main.js
-  js/phone/apps/settings.js
-    Purpose  : settings
-    Exports  : renderSettingsApp
-    Importers: js/core/main.js
-  js/phone/apps/trip-app.js
-    Purpose  : trip app
-    Exports  : renderTripApp
-    Importers: js/core/main.js
-  js/phone/apps/weather-app.js
-    Purpose  : weather app
-    Exports  : renderWeatherApp
-    Importers: js/core/main.js
-  js/phone/home-dock.js
-    Purpose  : home dock
-    Exports  : HOME_DOCK_APPS
-    Importers: (entry/unused)
-  js/phone/notification-banner.js
-    Purpose  : notification banner
-    Exports  : createNotificationBanner
-    Importers: js/core/main.js
-  js/phone/notification-swipe.js
-    Purpose  : notification swipe
-    Exports  : attachNotificationSwipe
-    Importers: js/phone/notification-banner.js
-  js/phone/notification-timer.js
-    Purpose  : notification timer
-    Exports  : createNotificationTimer
-    Importers: js/phone/notification-banner.js
-  js/phone/phone-frame.js
-    Purpose  : phone frame
-    Exports  : createPhoneFrame
-    Importers: js/core/main.js
-  js/phone/status-bar.js
-    Purpose  : status bar
-    Exports  : createStatusBar
-    Importers: js/core/main.js
-  js/phone/swipe-pages.js
-    Purpose  : swipe pages
-    Exports  : initSwipePages
-    Importers: js/core/main.js
-  js/roads/curved-road.js
-    Purpose  : curved road
-    Exports  : getCurvedRoadCenterX, getCurvedRoadHeading
-    Importers: js/core/main.js
-  js/roads/dirt-track.js
-    Purpose  : dirt track
-    Exports  : buildDirtTrack
-    Importers: js/core/main.js
-  js/roads/exit-ramp.js
-    Purpose  : exit ramp
-    Exports  : buildExitRamp
-    Importers: js/core/main.js
-  js/roads/ferry-crossing.js
-    Purpose  : ferry crossing
-    Exports  : buildFerryCrossing
-    Importers: js/core/main.js
-  js/roads/junction-3way.js
-    Purpose  : junction 3way
-    Exports  : buildJunction3Way
-    Importers: js/core/main.js
-  js/roads/junction-4way.js
-    Purpose  : junction 4way
-    Exports  : buildJunction4Way
-    Importers: js/core/main.js
-  js/roads/level-crossing.js
-    Purpose  : level crossing
-    Exports  : buildLevelCrossing
-    Importers: js/core/main.js
-  js/roads/nh/nh-183.js
-    Purpose  : nh 183
-    Exports  : ROAD_PRESET
-    Importers: js/core/main.js
-  js/roads/nh/nh-544.js
-    Purpose  : nh 544
-    Exports  : ROAD_PRESET
-    Importers: js/core/main.js
-  js/roads/nh/nh-66.js
-    Purpose  : nh 66
-    Exports  : ROAD_PRESET
-    Importers: js/core/main.js
-  js/roads/nh/nh-744.js
-    Purpose  : nh 744
-    Exports  : ROAD_PRESET
-    Importers: js/core/main.js
-  js/roads/nh/nh-766.js
-    Purpose  : nh 766
-    Exports  : ROAD_PRESET
-    Importers: js/core/main.js
-  js/roads/nh/nh-85.js
-    Purpose  : nh 85
-    Exports  : ROAD_PRESET
-    Importers: js/core/main.js
-  js/roads/nh/nh-966.js
-    Purpose  : nh 966
-    Exports  : ROAD_PRESET
-    Importers: js/core/main.js
-  js/roads/overbridge.js
-    Purpose  : overbridge
-    Exports  : buildOverbridge
-    Importers: js/core/main.js
-  js/roads/props/barricade.js
-    Purpose  : barricade
-    Exports  : buildBarricade
-    Importers: js/core/main.js
-  js/roads/props/compound-wall.js
-    Purpose  : compound wall
-    Exports  : buildCompoundWall
-    Importers: js/core/main.js
-  js/roads/props/fence.js
-    Purpose  : fence
-    Exports  : buildFence
-    Importers: js/core/main.js
-  js/roads/props/flag-stand.js
-    Purpose  : flag stand
-    Exports  : buildFlagStand
-    Importers: js/core/main.js
-  js/roads/props/flags/flag-bjp.js
-    Purpose  : flag bjp
-    Exports  : buildFlagMesh
-    Importers: js/core/main.js
-  js/roads/props/flags/flag-cpi.js
-    Purpose  : flag cpi
-    Exports  : buildFlagMesh
-    Importers: js/core/main.js
-  js/roads/props/flags/flag-cpim.js
-    Purpose  : flag cpim
-    Exports  : buildFlagMesh
-    Importers: js/core/main.js
-  js/roads/props/flags/flag-dyfi.js
-    Purpose  : flag dyfi
-    Exports  : buildFlagMesh
-    Importers: js/core/main.js
-  js/roads/props/flags/flag-inc.js
-    Purpose  : flag inc
-    Exports  : buildFlagMesh
-    Importers: js/core/main.js
-  js/roads/props/flags/flag-india-giant.js
-    Purpose  : flag india giant
-    Exports  : buildGiantIndianFlag
-    Importers: js/buildings/airport.js, js/buildings/railway-amrit-bharat.js, js/buildings/railway-station.js
-  js/roads/props/flags/flag-iuml.js
-    Purpose  : flag iuml
-    Exports  : buildFlagMesh
-    Importers: js/core/main.js
-  js/roads/props/flags/flag-samastha.js
-    Purpose  : flag samastha
-    Exports  : buildFlagMesh
-    Importers: js/core/main.js
-  js/roads/props/flags/flag-sksbv.js
-    Purpose  : flag sksbv
-    Exports  : buildFlagMesh
-    Importers: js/core/main.js
-  js/roads/props/flags/flag-skssf.js
-    Purpose  : flag skssf
-    Exports  : buildFlagMesh
-    Importers: js/core/main.js
-  js/roads/props/flags/flag-sys.js
-    Purpose  : flag sys
-    Exports  : buildFlagMesh
-    Importers: js/core/main.js
-  js/roads/props/flags/flag-youth-congress.js
-    Purpose  : flag youth congress
-    Exports  : buildFlagMesh
-    Importers: js/core/main.js
-  js/roads/props/guard-rail.js
-    Purpose  : guard rail
-    Exports  : buildGuardRail
-    Importers: js/core/main.js
-  js/roads/props/milestone.js
-    Purpose  : milestone
-    Exports  : buildMilestone
-    Importers: js/core/main.js
-  js/roads/props/notice-board.js
-    Purpose  : notice board
-    Exports  : buildNoticeBoard
-    Importers: js/core/main.js
-  js/roads/props/speed-breaker.js
-    Purpose  : speed breaker
-    Exports  : buildSpeedBreaker
-    Importers: js/core/main.js
-  js/roads/props/welcome-arch.js
-    Purpose  : welcome arch
-    Exports  : buildWelcomeArch
-    Importers: js/core/main.js
-  js/roads/service-road.js
-    Purpose  : service road
-    Exports  : buildServiceRoad
-    Importers: js/core/main.js
-  js/roads/sh/sh-1.js
-    Purpose  : sh 1
-    Exports  : ROAD_PRESET
-    Importers: js/core/main.js
-  js/roads/sh/sh-11.js
-    Purpose  : sh 11
-    Exports  : ROAD_PRESET
-    Importers: js/core/main.js
-  js/roads/sh/sh-16.js
-    Purpose  : sh 16
-    Exports  : ROAD_PRESET
-    Importers: js/core/main.js
-  js/roads/sh/sh-8.js
-    Purpose  : sh 8
-    Exports  : ROAD_PRESET
-    Importers: js/core/main.js
-  js/roads/sports-track.js
-    Purpose  : sports track
-    Exports  : buildSportsTrackDetour
-    Importers: js/core/main.js
-  js/roads/straight-road.js
-    Purpose  : straight road
-    Exports  : getStraightRoadCenterX, getStraightRoadHeading
-    Importers: js/core/main.js
-  js/roads/toll-booth.js
-    Purpose  : toll booth
-    Exports  : buildTollBooth
-    Importers: js/core/main.js
-  js/roads/tunnel.js
-    Purpose  : tunnel
-    Exports  : buildTunnel
-    Importers: js/core/main.js
-  js/roads/underpass.js
-    Purpose  : underpass
-    Exports  : buildUnderpass
-    Importers: js/core/main.js
-  js/sensors/proximity-front.js
-    Purpose  : proximity front
-    Exports  : checkFrontProximity
-    Importers: js/core/main.js
-  js/sensors/proximity-rear.js
-    Purpose  : proximity rear
-    Exports  : checkRearProximity
-    Importers: js/core/main.js
-  js/sensors/proximity-side.js
-    Purpose  : proximity side
-    Exports  : checkSideProximity
-    Importers: js/core/main.js
-  js/sensors/sensor-beep-audio.js
-    Purpose  : sensor beep audio
-    Exports  : createSensorBeepAudio
-    Importers: js/core/main.js
-  js/traffic/collision-avoidance.js
-    Purpose  : Progressive smooth braking behind player and other NPC vehicles
-    Exports  : evaluateCollisionAvoidance
-    Importers: js/traffic/traffic-spawner.js
-  js/traffic/emergency-npc.js
-    Purpose  : Animates occasional Ambulance and Police NPC roof strobe lights (zero extra SpotLights)
-    Exports  : tagEmergencyStrobeMeshes, updateEmergencyNpcLights
-    Importers: js/traffic/traffic-spawner.js
-  js/traffic/lane-following.js
-    Purpose  : Keeps forward (+Z) NPC vehicles in authentic Kerala left-hand drive lanes (+X offset)
-    Exports  : getLeftHandLaneOffset, computeLaneTargetX
-    Importers: js/traffic/opposite-traffic.js, js/traffic/traffic-spawner.js
-  js/traffic/npc-animation.js
-    Purpose  : Smooth wheel spin, front-wheel steer angle, subtle body roll, brake lights & indicators
-    Exports  : updateNpcAnimation
-    Importers: js/traffic/traffic-spawner.js
-  js/traffic/opposite-traffic.js
-    Purpose  : Assigns oncoming (-Z) NPC lanes cleanly on divided and undivided Kerala roads (-X offset)
-    Exports  : getOncomingLaneOffset, computeOncomingTargetX, isOncomingLaneSafe
-    Importers: js/traffic/traffic-spawner.js
-  js/traffic/overtaking-ai.js
-    Purpose  : Natural lane-change overtaking of slower or stopped vehicles (including player)
-    Exports  : updateOvertakingAI
-    Importers: js/traffic/traffic-spawner.js
-  js/traffic/reverse-unblock-ai.js
-    Purpose  : Reverses, turns wheels, and steers smoothly around head-on player or obstacle blocks
-    Exports  : updateReverseUnblockAI
-    Importers: js/traffic/traffic-spawner.js
-  js/traffic/ship-traffic.js
-    Purpose  : Background ships, ferries, and boats cruising along the Arabian Sea / backwaters
-    Exports  : createShipTraffic
-    Importers: js/core/main.js
-  js/traffic/smooth-steering-ai.js
-    Purpose  : Damped look-ahead steering and curve speed modulation — zero snappy turns
-    Exports  : normalizeAngle, computeSmoothSteering
-    Importers: js/traffic/traffic-spawner.js
-  js/traffic/traffic-signals.js
-    Purpose  : Stops NPC vehicles strictly at red lights, level crossings, and toll barriers
-    Exports  : evaluateSignalStop
-    Importers: js/traffic/traffic-spawner.js
-  js/traffic/traffic-spawner.js
-    Purpose  : Chunk-pooled smart AI NPC traffic spawner (Indian/Kerala left-hand drive, zero human/animal meshes, solid black tinted windows)
-    Exports  : createTrafficSpawner
-    Importers: js/core/main.js
-  js/vehicles/ambulance.js
-    Purpose  : ambulance
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/traffic-spawner.js
-  js/vehicles/auto-drive/autodrive-normal.js
-    Purpose  : autodrive normal
-    Exports  : computeNormalAutoDrive
-    Importers: js/core/main.js
-  js/vehicles/auto-drive/autodrive-scenic.js
-    Purpose  : autodrive scenic
-    Exports  : computeScenicAutoDrive
-    Importers: js/core/main.js
-  js/vehicles/auto-drive/autodrive-sports.js
-    Purpose  : autodrive sports
-    Exports  : computeSportsAutoDrive
-    Importers: js/core/main.js
-  js/vehicles/auto-rickshaw.js
-    Purpose  : auto rickshaw
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/traffic-spawner.js
-  js/vehicles/base-physics.js
-    Purpose  : base physics
-    Exports  : createBlackTintedGlassMaterial, createContactShadow, createWheelAssembly, attachPlates, attachLights, createVehicleState, stepVehiclePhysics
-    Importers: js/core/main.js, js/vehicles/ambulance.js, js/vehicles/auto-rickshaw.js, js/vehicles/buses/ksrtc-ordinary.js, js/vehicles/car.js, js/vehicles/electric-scooter.js, js/vehicles/police-cruiser.js, js/vehicles/road-roller.js, js/vehicles/roro-ferry.js, js/vehicles/ship.js, js/vehicles/speedboat.js, js/vehicles/suv-jeep.js, js/vehicles/tractor.js, js/vehicles/trains/train-regular.js, js/vehicles/truck.js, js/vehicles/vanity-van.js
-  js/vehicles/buses/double-decker-bus.js
-    Purpose  : double decker bus
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/buses/ksrtc-bypass-rider.js
-    Purpose  : ksrtc bypass rider
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/buses/ksrtc-fast-passenger.js
-    Purpose  : ksrtc fast passenger
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/buses/ksrtc-gramavandi.js
-    Purpose  : ksrtc gramavandi
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/buses/ksrtc-limited-stop.js
-    Purpose  : ksrtc limited stop
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/buses/ksrtc-minnal.js
-    Purpose  : ksrtc minnal
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/buses/ksrtc-ordinary.js
-    Purpose  : ksrtc ordinary
-    Exports  : buildBusModel, SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/traffic-spawner.js, js/vehicles/buses/double-decker-bus.js, js/vehicles/buses/ksrtc-bypass-rider.js, js/vehicles/buses/ksrtc-fast-passenger.js, js/vehicles/buses/ksrtc-gramavandi.js, js/vehicles/buses/ksrtc-limited-stop.js, js/vehicles/buses/ksrtc-minnal.js, js/vehicles/buses/ksrtc-super-express.js, js/vehicles/buses/ksrtc-super-fast.js, js/vehicles/buses/ksrtc-swift.js, js/vehicles/buses/ksrtc-town-to-town.js
-  js/vehicles/buses/ksrtc-super-express.js
-    Purpose  : ksrtc super express
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/buses/ksrtc-super-fast.js
-    Purpose  : ksrtc super fast
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/traffic-spawner.js
-  js/vehicles/buses/ksrtc-swift.js
-    Purpose  : ksrtc swift
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/traffic-spawner.js
-  js/vehicles/buses/ksrtc-town-to-town.js
-    Purpose  : ksrtc town to town
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/car.js
-    Purpose  : car
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/traffic-spawner.js
-  js/vehicles/electric-scooter.js
-    Purpose  : electric scooter
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/mods/mod-accessories.js
-    Purpose  : mod accessories
-    Exports  : ROOF_ACCESSORIES, applyAccessoryMod
-    Importers: js/core/main.js, js/phone/apps/garage-app.js
-  js/vehicles/mods/mod-dashboard.js
-    Purpose  : mod dashboard
-    Exports  : DASHBOARD_THEMES, applyDashboardTheme
-    Importers: js/core/main.js, js/phone/apps/garage-app.js
-  js/vehicles/mods/mod-lights.js
-    Purpose  : mod lights
-    Exports  : HEADLIGHT_TINTS, UNDERGLOW_COLORS, applyLightsMod
-    Importers: js/core/main.js, js/phone/apps/garage-app.js
-  js/vehicles/mods/mod-paint.js
-    Purpose  : mod paint
-    Exports  : PAINT_SWATCHES, applyPaintMod
-    Importers: js/core/main.js, js/phone/apps/garage-app.js
-  js/vehicles/mods/mod-plates.js
-    Purpose  : mod plates
-    Exports  : KERALA_RTO_PREFIXES, applyPlateMod
-    Importers: js/core/main.js
-  js/vehicles/mods/mod-rims.js
-    Purpose  : mod rims
-    Exports  : RIM_STYLES, applyRimMod
-    Importers: js/core/main.js, js/phone/apps/garage-app.js
-  js/vehicles/mods/mod-suspension.js
-    Purpose  : mod suspension
-    Exports  : applySuspensionMod
-    Importers: js/core/main.js
-  js/vehicles/mods/mod-tires.js
-    Purpose  : mod tires
-    Exports  : TIRE_TYPES, getTireGrip
-    Importers: js/core/main.js, js/phone/apps/garage-app.js
-  js/vehicles/mods/mod-tuning.js
-    Purpose  : mod tuning
-    Exports  : createTuningState, applyTuning
-    Importers: js/core/main.js
-  js/vehicles/police-cruiser.js
-    Purpose  : police cruiser
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/traffic-spawner.js
-  js/vehicles/road-roller.js
-    Purpose  : road roller
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/roro-ferry.js
-    Purpose  : roro ferry
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/ship-traffic.js
-  js/vehicles/ship.js
-    Purpose  : ship
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/ship-traffic.js
-  js/vehicles/speedboat.js
-    Purpose  : speedboat
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/ship-traffic.js
-  js/vehicles/suv-jeep.js
-    Purpose  : suv jeep
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/traffic-spawner.js
-  js/vehicles/tractor.js
-    Purpose  : tractor
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/trains/cargo-train.js
-    Purpose  : cargo train
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/trains/metro-train.js
-    Purpose  : metro train
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/trains/train-regular.js
-    Purpose  : train regular
-    Exports  : buildTrainModel, SPEC, createVehicle
-    Importers: js/core/main.js, js/vehicles/trains/cargo-train.js, js/vehicles/trains/metro-train.js, js/vehicles/trains/vande-bharat-blue.js, js/vehicles/trains/vande-bharat-saffron.js
-  js/vehicles/trains/vande-bharat-blue.js
-    Purpose  : vande bharat blue
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/trains/vande-bharat-saffron.js
-    Purpose  : vande bharat saffron
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/vehicles/truck.js
-    Purpose  : truck
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js, js/traffic/traffic-spawner.js
-  js/vehicles/vanity-van.js
-    Purpose  : vanity van
-    Exports  : SPEC, createVehicle
-    Importers: js/core/main.js
-  js/weather/day-night.js
-    Purpose  : day night
-    Exports  : createDayNightCycle
-    Importers: js/core/main.js
-  js/weather/fog.js
-    Purpose  : fog
-    Exports  : createFogController
-    Importers: js/core/main.js
-  js/weather/monsoon-rain.js
-    Purpose  : monsoon rain
-    Exports  : createMonsoonRain
-    Importers: js/core/main.js
-  js/weather/snow.js
-    Purpose  : snow
-    Exports  : createSnowSystem
-    Importers: js/core/main.js
-  js/weather/wet-road-reflections.js
-    Purpose  : wet road reflections
-    Exports  : updateWetRoadReflections
-    Importers: js/core/main.js
-  js/weather/wind.js
-    Purpose  : wind
-    Exports  : createWindSystem
-    Importers: js/core/main.js
-  js/weather/windshield-wipers.js
-    Purpose  : Adds subtle animated wiper sweep overlay in Hood view when wipers are active
-    Exports  : createWindshieldWipers
-    Importers: js/core/main.js
-
-CHANGELOG
----------
-v1.0.0 — Initial Build
-  - Built zero-build Three.js Kerala Roads 3D engine with 13 CSS modules and 186 JS modules.
-  - Added 16 biomes, 11 NH/SH road presets, 29 tinted vehicles (11 KSRTC buses, 5 trains, 3 marine vessels),
-    25 Kerala landmarks/buildings, 11 flags, 7 weather systems, 8 Web Audio synthesizers,
-    in-game smartphone with 11 apps, minimap/full map, and proximity sensors.
-
-v1.1.0 — Blank Preview/Performance Fixes, Smart AI Traffic, Menu, Diagnostics & Branding
-  - Fixed blank preview in AI Studio dev server by serving /js, /css, /assets, /site.webmanifest,
-    and /DEV_LOG.txt directly before Vite module transformation (preserves native importmap).
-  - Hardened renderer.js with async RoomEnvironment fallback, context-lost callback hook, and tighter far plane.
-  - Replaced per-flag dynamic SpotLight in flag-india-giant.js with emissive uplight fixture.
-  - Eliminated unbounded array leaks in main.js by storing roadMats, flags, lamps, signalZones,
-    and landmark per chunk inside buildChunk(idx).
-  - Added Smart AI NPC Traffic system under js/traffic/ (11 single-responsibility modules): Kerala left-hand
-    lane following, oncoming traffic, smooth damped steering, wheel/body-roll animation, red-light/crossing/toll
-    stops, collision avoidance, overtaking AI, head-on reverse-unblock AI, emergency strobe vehicles,
-    background sea ships/ferries, and Traffic Density selector (Off/Low/Medium/Heavy) in Phone Settings.
-  - Added Game Menu & Save System under js/menu/ (7 modules) + start-menu.css & pause-menu.css:
-    live orbiting Kerala 3D Start Screen, localStorage auto-save/resume, inline New Game confirmation,
-    and Pause Menu (Esc / top-right button) freezing simulation and muting audio.
-  - Added Crash Guard, Lag Monitor & Cache Reset under js/diagnostics/ (5 modules) + crash-overlay.css:
-    global error/rejection/WebGL context-lost hooks, sustained low-FPS notice, formatted crash report,
-    copy log, and cache reset & reload.
-  - Added branding assets (assets/logo.svg, assets/favicon.svg, assets/og-preview.svg), site.webmanifest,
-    and OG/Twitter social meta tags in index.html.
-  - Generated DEV_LOG.txt with exact computed file counts, exports, importers, and changelog.
+--------------------------------------------------------------------------------
+COMPLETE JS MODULE INVENTORY (path | exports | importer count)
+--------------------------------------------------------------------------------
+  js/audio/audio-manager.js | exports: createAudioManager | imported by: 1
+  js/audio/crossing-bell.js | exports: createCrossingBellAudio | imported by: 1
+  js/audio/engine.js | exports: createEngineAudio | imported by: 1
+  js/audio/horns.js | exports: HORN_PRESETS, createHornAudio | imported by: 2
+  js/audio/rain-sound.js | exports: createRainSound | imported by: 1
+  js/audio/vocal-humming.js | exports: createVocalHumming | imported by: 1
+  js/audio/wave-sound.js | exports: createWaveSound | imported by: 1
+  js/audio/wind-sound.js | exports: createWindSound | imported by: 1
+  js/biomes/backwater-village.js | exports: BIOME | imported by: 1
+  js/biomes/chinatown.js | exports: BIOME | imported by: 1
+  js/biomes/dam-reservoir.js | exports: BIOME | imported by: 1
+  js/biomes/dense-forest.js | exports: BIOME | imported by: 1
+  js/biomes/desert.js | exports: BIOME | imported by: 1
+  js/biomes/farmland.js | exports: BIOME | imported by: 1
+  js/biomes/harbour.js | exports: BIOME | imported by: 1
+  js/biomes/heritage-zone.js | exports: BIOME | imported by: 1
+  js/biomes/hill-station.js | exports: BIOME | imported by: 1
+  js/biomes/industrial-area.js | exports: BIOME | imported by: 1
+  js/biomes/kerala-village.js | exports: BIOME | imported by: 1
+  js/biomes/mega-city.js | exports: BIOME | imported by: 1
+  js/biomes/quarry.js | exports: BIOME | imported by: 1
+  js/biomes/sea-side.js | exports: BIOME | imported by: 1
+  js/biomes/snow-mountains.js | exports: BIOME | imported by: 1
+  js/biomes/urban-town.js | exports: BIOME | imported by: 1
+  js/buildings/airport.js | exports: buildAirport | imported by: 1
+  js/buildings/auto-stand.js | exports: buildAutoStand | imported by: 1
+  js/buildings/bus-stand.js | exports: buildBusStand | imported by: 1
+  js/buildings/bus-stop.js | exports: buildBusStop | imported by: 1
+  js/buildings/church.js | exports: buildChurch | imported by: 1
+  js/buildings/commercial-glass.js | exports: buildCommercialGlass | imported by: 1
+  js/buildings/ev-charger.js | exports: buildEvCharger | imported by: 1
+  js/buildings/fuel-station.js | exports: buildFuelStation | imported by: 1
+  js/buildings/hospital.js | exports: buildHospital | imported by: 1
+  js/buildings/lighthouse.js | exports: buildLighthouse | imported by: 1
+  js/buildings/madrasa.js | exports: buildMadrasa | imported by: 1
+  js/buildings/mosque.js | exports: buildMosque | imported by: 1
+  js/buildings/nalukettu.js | exports: buildNalukettu | imported by: 1
+  js/buildings/org-district-hq.js | exports: buildOrgDistrictHq | imported by: 1
+  js/buildings/org-unit-office.js | exports: buildOrgUnitOffice | imported by: 1
+  js/buildings/party-office.js | exports: buildPartyOffice | imported by: 1
+  js/buildings/police-station.js | exports: buildPoliceStation | imported by: 1
+  js/buildings/railway-amrit-bharat.js | exports: buildAmritBharatStation | imported by: 1
+  js/buildings/railway-station.js | exports: buildRailwayStation | imported by: 1
+  js/buildings/ration-shop.js | exports: buildRationShop | imported by: 1
+  js/buildings/school.js | exports: buildSchool | imported by: 1
+  js/buildings/shop-2floor.js | exports: buildShop2Floor | imported by: 1
+  js/buildings/taxi-stand.js | exports: buildTaxiStand | imported by: 1
+  js/buildings/temple.js | exports: buildTemple | imported by: 1
+  js/buildings/weighbridge.js | exports: buildWeighbridge | imported by: 1
+  js/core/camera-360.js | exports: createCamera360State, attachCamera360Controls, updateCamera360 | imported by: 1
+  js/core/camera-chase.js | exports: updateChaseCamera | imported by: 1
+  js/core/camera-hood.js | exports: updateHoodCamera | imported by: 1
+  js/core/camera-orbit.js | exports: createOrbitCameraState, updateOrbitCamera | imported by: 1
+  js/core/camera-rear-view.js | exports: createRearViewMirror | imported by: 0
+  js/core/camera-reverse.js | exports: updateRealReverseCamera, isReverseCameraActive | imported by: 1
+  js/core/chunk-pool.js | exports: createChunkPool | imported by: 1
+  js/core/controllers/ctrl-airplane.js | exports: createAirplaneController, stepAirplanePhysics | imported by: 1
+  js/core/controllers/ctrl-auto-scooter.js | exports: createAutoScooterController | imported by: 1
+  js/core/controllers/ctrl-boat-ship.js | exports: createBoatShipController | imported by: 1
+  js/core/controllers/ctrl-car-bus.js | exports: createCarBusController | imported by: 1
+  js/core/controllers/ctrl-helicopter.js | exports: createHelicopterController, stepHelicopterPhysics | imported by: 1
+  js/core/controllers/ctrl-train.js | exports: createTrainController | imported by: 1
+  js/core/controls-arrows.js | exports: createArrowSteerControl | imported by: 0
+  js/core/controls-keyboard-only.js | exports: applyKeyboardOnlyMode | imported by: 1
+  js/core/controls-keyboard.js | exports: createKeyboardControls | imported by: 1
+  js/core/controls-steering-wheel.js | exports: createSteeringWheelControl | imported by: 0
+  js/core/controls-swipe-steer.js | exports: createSwipeSteerControl | imported by: 0
+  js/core/controls-tilt-steer.js | exports: createTiltSteerControl | imported by: 1
+  js/core/controls-touch.js | exports: createTouchControls | imported by: 0
+  js/core/keybindings.js | exports: KEYBINDINGS, createKeybindHelpText | imported by: 0
+  js/core/lighting.js | exports: createLighting | imported by: 1
+  js/core/main.js | exports: (entry/side-effect) | imported by: 0
+  js/core/procedural-loader.js | exports: makeCanvasTexture, createRoadTexture, createShutterTexture, createCurtainGlassTexture, createSignTexture, createPlateTexture | imported by: 44
+  js/core/renderer.js | exports: detectSoftwareWebGL, createRenderer | imported by: 1
+  js/core/world-transitions.js | exports: createWorldTransitions | imported by: 1
+  js/diagnostics/cache-reset.js | exports: resetGameCacheAndReload | imported by: 1
+  js/diagnostics/crash-log-builder.js | exports: buildCrashLog | imported by: 2
+  js/diagnostics/crash-overlay-ui.js | exports: createCrashOverlayUI | imported by: 1
+  js/diagnostics/error-handler.js | exports: installErrorHandler | imported by: 1
+  js/diagnostics/lag-monitor.js | exports: createLagMonitor | imported by: 1
+  js/map/bookmark-pins.js | exports: createBookmarkStore | imported by: 1
+  js/map/color-codes.js | exports: MAP_COLOR_CODES, landmarkColor | imported by: 3
+  js/map/fast-travel.js | exports: executeFastTravel | imported by: 1
+  js/map/full-map.js | exports: createFullMap | imported by: 1
+  js/map/minimap-circle.js | exports: createCircleMinimap | imported by: 1
+  js/map/minimap.js | exports: createMinimap | imported by: 0
+  js/map/nav-arrow.js | exports: drawNavRimArrow | imported by: 1
+  js/map/nav-routing.js | exports: createNavRouter | imported by: 1
+  js/menu/pause-menu.js | exports: createPauseMenu | imported by: 1
+  js/menu/quit-game.js | exports: executeQuitGame | imported by: 1
+  js/menu/resume-game.js | exports: executeResumeGame | imported by: 1
+  js/menu/save-state.js | exports: saveGameState, loadGameState, hasSavedState, clearSavedState | imported by: 4
+  js/menu/start-new-game.js | exports: executeStartNewGame | imported by: 1
+  js/menu/start-screen.js | exports: createStartScreen | imported by: 1
+  js/menu/state-manager.js | exports: GAME_STATES, createStateManager | imported by: 4
+  js/phone/app-history.js | exports: createAppHistory | imported by: 1
+  js/phone/apps/audio-app.js | exports: renderAudioApp | imported by: 1
+  js/phone/apps/call.js | exports: renderCallApp | imported by: 1
+  js/phone/apps/camera-app.js | exports: renderCameraApp | imported by: 1
+  js/phone/apps/contacts.js | exports: renderContactsApp | imported by: 1
+  js/phone/apps/garage-app.js | exports: renderGarageApp | imported by: 1
+  js/phone/apps/map-app.js | exports: renderMapApp | imported by: 1
+  js/phone/apps/messages.js | exports: renderMessagesApp | imported by: 1
+  js/phone/apps/recover-app.js | exports: renderRecoverApp | imported by: 1
+  js/phone/apps/settings.js | exports: renderSettingsApp | imported by: 1
+  js/phone/apps/trip-app.js | exports: renderTripApp | imported by: 1
+  js/phone/apps/weather-app.js | exports: renderWeatherApp | imported by: 1
+  js/phone/home-dock.js | exports: HOME_DOCK_APPS | imported by: 0
+  js/phone/nav-bar.js | exports: createPhoneNavBar | imported by: 1
+  js/phone/notification-banner.js | exports: createNotificationBanner | imported by: 1
+  js/phone/notification-swipe.js | exports: attachNotificationSwipe | imported by: 1
+  js/phone/notification-timer.js | exports: createNotificationTimer | imported by: 1
+  js/phone/phone-frame.js | exports: createPhoneFrame | imported by: 1
+  js/phone/status-bar.js | exports: createStatusBar | imported by: 1
+  js/phone/swipe-pages.js | exports: initSwipePages | imported by: 1
+  js/roads/curved-road.js | exports: getCurvedRoadCenterX, getCurvedRoadHeading | imported by: 1
+  js/roads/dirt-track.js | exports: buildDirtTrack | imported by: 1
+  js/roads/exit-ramp.js | exports: buildExitRamp | imported by: 1
+  js/roads/ferry-crossing.js | exports: buildFerryCrossing | imported by: 1
+  js/roads/junction-3way.js | exports: buildJunction3Way | imported by: 1
+  js/roads/junction-4way.js | exports: buildJunction4Way | imported by: 1
+  js/roads/level-crossing.js | exports: buildLevelCrossing | imported by: 1
+  js/roads/nh/nh-183.js | exports: ROAD_PRESET | imported by: 1
+  js/roads/nh/nh-544.js | exports: ROAD_PRESET | imported by: 1
+  js/roads/nh/nh-66.js | exports: ROAD_PRESET | imported by: 1
+  js/roads/nh/nh-744.js | exports: ROAD_PRESET | imported by: 1
+  js/roads/nh/nh-766.js | exports: ROAD_PRESET | imported by: 1
+  js/roads/nh/nh-85.js | exports: ROAD_PRESET | imported by: 1
+  js/roads/nh/nh-966.js | exports: ROAD_PRESET | imported by: 1
+  js/roads/overbridge.js | exports: buildOverbridge | imported by: 1
+  js/roads/props/barricade.js | exports: buildBarricade | imported by: 1
+  js/roads/props/compound-wall.js | exports: buildCompoundWall | imported by: 1
+  js/roads/props/fence.js | exports: buildFence | imported by: 1
+  js/roads/props/flag-stand.js | exports: buildFlagStand | imported by: 1
+  js/roads/props/flags/flag-bjp.js | exports: buildFlagMesh | imported by: 1
+  js/roads/props/flags/flag-cpi.js | exports: buildFlagMesh | imported by: 1
+  js/roads/props/flags/flag-cpim.js | exports: buildFlagMesh | imported by: 1
+  js/roads/props/flags/flag-dyfi.js | exports: buildFlagMesh | imported by: 1
+  js/roads/props/flags/flag-inc.js | exports: buildFlagMesh | imported by: 1
+  js/roads/props/flags/flag-india-giant.js | exports: buildGiantIndianFlag | imported by: 3
+  js/roads/props/flags/flag-iuml.js | exports: buildFlagMesh | imported by: 1
+  js/roads/props/flags/flag-samastha.js | exports: buildFlagMesh | imported by: 1
+  js/roads/props/flags/flag-sksbv.js | exports: buildFlagMesh | imported by: 1
+  js/roads/props/flags/flag-skssf.js | exports: buildFlagMesh | imported by: 1
+  js/roads/props/flags/flag-sys.js | exports: buildFlagMesh | imported by: 1
+  js/roads/props/flags/flag-youth-congress.js | exports: buildFlagMesh | imported by: 1
+  js/roads/props/footpath.js | exports: buildFootpath | imported by: 1
+  js/roads/props/guard-rail.js | exports: buildGuardRail | imported by: 1
+  js/roads/props/milestone.js | exports: buildMilestone | imported by: 1
+  js/roads/props/notice-board.js | exports: buildNoticeBoard | imported by: 1
+  js/roads/props/sign-texture.js | exports: createCenteredSignTexture, clearSignTextureCache | imported by: 4
+  js/roads/props/speed-breaker.js | exports: buildSpeedBreaker | imported by: 1
+  js/roads/props/welcome-arch.js | exports: buildWelcomeArch | imported by: 1
+  js/roads/rail-track-multi.js | exports: getRailCenterX, getRailHeading, buildMultiTrackChunk, getTrackLaneOffset | imported by: 2
+  js/roads/service-road.js | exports: buildServiceRoad | imported by: 1
+  js/roads/sh/sh-1.js | exports: ROAD_PRESET | imported by: 1
+  js/roads/sh/sh-11.js | exports: ROAD_PRESET | imported by: 1
+  js/roads/sh/sh-16.js | exports: ROAD_PRESET | imported by: 1
+  js/roads/sh/sh-8.js | exports: ROAD_PRESET | imported by: 1
+  js/roads/sports-track.js | exports: buildSportsTrackDetour | imported by: 1
+  js/roads/straight-road.js | exports: getStraightRoadCenterX, getStraightRoadHeading | imported by: 1
+  js/roads/toll-booth.js | exports: buildTollBooth | imported by: 1
+  js/roads/tunnel.js | exports: buildTunnel | imported by: 1
+  js/roads/underpass.js | exports: buildUnderpass | imported by: 1
+  js/sensors/proximity-front.js | exports: checkFrontProximity | imported by: 1
+  js/sensors/proximity-rear.js | exports: checkRearProximity | imported by: 1
+  js/sensors/proximity-side.js | exports: checkSideProximity | imported by: 1
+  js/sensors/sensor-beep-audio.js | exports: createSensorBeepAudio | imported by: 1
+  js/traffic/collision-avoidance.js | exports: evaluateCollisionAvoidance | imported by: 1
+  js/traffic/emergency-npc.js | exports: tagEmergencyStrobeMeshes, updateEmergencyNpcLights | imported by: 1
+  js/traffic/lane-following.js | exports: getLeftHandLaneOffset, computeLaneTargetX | imported by: 2
+  js/traffic/npc-animation.js | exports: updateNpcAnimation | imported by: 1
+  js/traffic/opposite-traffic.js | exports: getOncomingLaneOffset, computeOncomingTargetX, isOncomingLaneSafe | imported by: 1
+  js/traffic/overtaking-ai.js | exports: updateOvertakingAI | imported by: 1
+  js/traffic/reverse-unblock-ai.js | exports: updateReverseUnblockAI | imported by: 1
+  js/traffic/ship-traffic.js | exports: createShipTraffic | imported by: 1
+  js/traffic/smooth-steering-ai.js | exports: normalizeAngle, computeSmoothSteering | imported by: 1
+  js/traffic/traffic-signals.js | exports: evaluateSignalStop | imported by: 1
+  js/traffic/traffic-spawner.js | exports: createTrafficSpawner | imported by: 1
+  js/vehicles/airplane-jet.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/airplane-prop.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/ambulance.js | exports: SPEC, createVehicle | imported by: 2
+  js/vehicles/auto-drive/autodrive-normal.js | exports: computeNormalAutoDrive | imported by: 1
+  js/vehicles/auto-drive/autodrive-override.js | exports: mergeAutoDriveWithManual | imported by: 1
+  js/vehicles/auto-drive/autodrive-road-recovery.js | exports: computeRoadRecoverySteer | imported by: 1
+  js/vehicles/auto-drive/autodrive-scenic.js | exports: computeScenicAutoDrive | imported by: 1
+  js/vehicles/auto-drive/autodrive-sports.js | exports: computeSportsAutoDrive | imported by: 1
+  js/vehicles/auto-rickshaw.js | exports: SPEC, createVehicle | imported by: 2
+  js/vehicles/base-physics.js | exports: createBlackTintedGlassMaterial, createContactShadow, createWheelAssembly, attachPlates, attachLights, createVehicleState, stepVehiclePhysics | imported by: 20
+  js/vehicles/buses/double-decker-bus.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/buses/ksrtc-bypass-rider.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/buses/ksrtc-fast-passenger.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/buses/ksrtc-gramavandi.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/buses/ksrtc-limited-stop.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/buses/ksrtc-minnal.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/buses/ksrtc-ordinary.js | exports: buildBusModel, SPEC, createVehicle | imported by: 12
+  js/vehicles/buses/ksrtc-super-express.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/buses/ksrtc-super-fast.js | exports: SPEC, createVehicle | imported by: 2
+  js/vehicles/buses/ksrtc-swift.js | exports: SPEC, createVehicle | imported by: 2
+  js/vehicles/buses/ksrtc-town-to-town.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/car.js | exports: SPEC, createVehicle | imported by: 2
+  js/vehicles/electric-scooter.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/helicopter.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/mods/mod-accessories.js | exports: ROOF_ACCESSORIES, applyAccessoryMod | imported by: 2
+  js/vehicles/mods/mod-dashboard.js | exports: DASHBOARD_THEMES, applyDashboardTheme | imported by: 2
+  js/vehicles/mods/mod-lights.js | exports: HEADLIGHT_TINTS, UNDERGLOW_COLORS, applyLightsMod | imported by: 2
+  js/vehicles/mods/mod-paint.js | exports: PAINT_SWATCHES, applyPaintMod | imported by: 2
+  js/vehicles/mods/mod-plates.js | exports: SAFE_FICTIONAL_PLATES, sanitizePlate, applyPlateMod | imported by: 1
+  js/vehicles/mods/mod-rims.js | exports: RIM_STYLES, applyRimMod | imported by: 2
+  js/vehicles/mods/mod-suspension.js | exports: applySuspensionMod | imported by: 1
+  js/vehicles/mods/mod-tires.js | exports: TIRE_TYPES, getTireGrip | imported by: 2
+  js/vehicles/mods/mod-tuning.js | exports: createTuningState, applyTuning | imported by: 1
+  js/vehicles/police-cruiser.js | exports: SPEC, createVehicle | imported by: 2
+  js/vehicles/road-roller.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/roro-ferry.js | exports: SPEC, createVehicle | imported by: 2
+  js/vehicles/ship.js | exports: SPEC, createVehicle | imported by: 2
+  js/vehicles/speedboat.js | exports: SPEC, createVehicle | imported by: 2
+  js/vehicles/suv-jeep.js | exports: SPEC, createVehicle | imported by: 2
+  js/vehicles/tractor.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/trains/cargo-train.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/trains/metro-train.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/trains/train-regular.js | exports: buildTrainModel, SPEC, createVehicle | imported by: 5
+  js/vehicles/trains/vande-bharat-blue.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/trains/vande-bharat-saffron.js | exports: SPEC, createVehicle | imported by: 1
+  js/vehicles/truck.js | exports: SPEC, createVehicle | imported by: 2
+  js/vehicles/vanity-van.js | exports: SPEC, createVehicle | imported by: 1
+  js/weather/day-night.js | exports: createDayNightCycle | imported by: 1
+  js/weather/fog.js | exports: createFogController | imported by: 1
+  js/weather/monsoon-rain.js | exports: createMonsoonRain | imported by: 1
+  js/weather/snow.js | exports: createSnowSystem | imported by: 1
+  js/weather/wet-road-reflections.js | exports: updateWetRoadReflections | imported by: 1
+  js/weather/wind.js | exports: createWindSystem | imported by: 1
+  js/weather/windshield-wipers.js | exports: createWindshieldWipers | imported by: 1

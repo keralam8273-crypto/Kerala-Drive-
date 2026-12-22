@@ -24,7 +24,34 @@ export default defineConfig(() => {
       tailwindcss(),
       {
         name: 'serve-zero-build-gh-pages',
+        enforce: 'pre',
+        resolveId(id: string) {
+          if (id === 'three') {
+            return {
+              id: 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
+              external: true,
+            };
+          }
+          if (id.startsWith('three/addons/')) {
+            return {
+              id: `https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/${id.slice('three/addons/'.length)}`,
+              external: true,
+            };
+          }
+          return null;
+        },
         configureServer(server) {
+          // Skip Vite background pre-transform/warmup for zero-build /js/ modules (browser loads them raw via importmap)
+          if (typeof server.warmupRequest === 'function') {
+            const origWarmup = server.warmupRequest.bind(server);
+            server.warmupRequest = (url: string, options?: Parameters<typeof server.warmupRequest>[1]) => {
+              if (url && (url.startsWith('/js/') || url.startsWith('./js/'))) {
+                return Promise.resolve();
+              }
+              return origWarmup(url, options);
+            };
+          }
+
           server.middlewares.use((req, res, next) => {
             const rawUrl = (req.url || '').split('?')[0];
             const isStatic =

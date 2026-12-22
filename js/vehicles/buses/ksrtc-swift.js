@@ -28,6 +28,6 @@ export function createVehicle() {
     acPod: true,
     boardTitle: 'K-SWIFT',
     boardSub: 'കെ-സ്വിഫ്റ്റ് · Gajaraj',
-    plate: 'KL-15-A-1008',
+    plate: 'KL-00-BUS',
   });
 }

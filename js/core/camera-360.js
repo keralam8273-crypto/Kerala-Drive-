@@ -57,5 +57,6 @@ export function updateCamera360(camera, vehicleState, state, dt) {
   );
   _target.set(position.x, position.y + 1.5, position.z);
   camera.position.lerp(_desired, 1 - Math.exp(-12 * dt));
+  camera.up.set(0, 1, 0);
   camera.lookAt(_target);
 }

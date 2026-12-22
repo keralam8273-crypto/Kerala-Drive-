@@ -88,7 +88,7 @@ export function buildBusModel(opts) {
   }
   root.userData.wheels = wheels;
 
-  attachPlates(bodyGroup, opts.plate || 'KL-15-A-1024', l / 2, 0.72);
+  attachPlates(bodyGroup, opts.plate || 'KL-00-BUS', l / 2, 0.72);
   attachLights(bodyGroup, w / 2, l / 2, 0.92, 1.0);
   root.add(createContactShadow(w, l));
   return root;
@@ -120,6 +120,6 @@ export function createVehicle() {
     secondary: 0x7f1d1d,
     boardTitle: 'ORDINARY',
     boardSub: 'ഓർഡിനറി · KSRTC',
-    plate: 'KL-15-A-1001',
+    plate: 'KL-00-BUS',
   });
 }

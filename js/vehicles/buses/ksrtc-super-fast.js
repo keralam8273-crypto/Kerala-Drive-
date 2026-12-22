@@ -27,6 +27,6 @@ export function createVehicle() {
     secondary: 0x7f1d1d,
     boardTitle: 'SUPER FAST',
     boardSub: 'സൂപ്പർ ഫാസ്റ്റ്',
-    plate: 'KL-15-A-1005',
+    plate: 'KL-00-BUS',
   });
 }

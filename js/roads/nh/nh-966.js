@@ -6,7 +6,7 @@ export const ROAD_PRESET = {
   malayalam: 'ദേശീയപാത 966',
   type: 'NH',
   lanes: 4,
-  width: 17,
+  width: 21,
   milestoneBg: '#facc15',
   milestoneFg: '#111827',
   mapColor: '#374151',

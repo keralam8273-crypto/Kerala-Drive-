@@ -27,6 +27,6 @@ export function createVehicle() {
     secondary: 0xfde68a,
     boardTitle: 'FAST PASSENGER',
     boardSub: 'ഫാസ്റ്റ് പാസഞ്ചർ',
-    plate: 'KL-15-A-1003',
+    plate: 'KL-00-BUS',
   });
 }

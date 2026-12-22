@@ -59,7 +59,7 @@ export function createVehicle() {
   }
   root.userData.wheels = wheels;
 
-  attachPlates(bodyGroup, 'KL-01-G-0108', 2.7, 0.65);
+  attachPlates(bodyGroup, 'KL-00-AMB', 2.7, 0.65);
   attachLights(bodyGroup, 1.07, 2.7, 0.85, 0.88);
   root.add(createContactShadow(2.15, 5.5));
   return root;

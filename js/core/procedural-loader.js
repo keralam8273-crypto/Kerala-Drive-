@@ -1,6 +1,7 @@
 // File: js/core/procedural-loader.js
-// Generates procedural CanvasTextures with proper SRGBColorSpace & anisotropy
+// Generates procedural CanvasTextures with crisp textured charcoal asphalt & subtle white dashed dividers
 import * as THREE from 'three';
+import { createCenteredSignTexture } from '../roads/props/sign-texture.js';
 
 const textureCache = new Map();
 
@@ -22,46 +23,60 @@ export function makeCanvasTexture(key, width, height, drawFn, repeatX = 1, repea
 }
 
 export function createRoadTexture(key, opts, maxAniso = 4) {
-  return makeCanvasTexture(`road_${key}`, 512, 512, (ctx, w, h) => {
-    ctx.fillStyle = opts.asphalt || '#2d3238';
+  return makeCanvasTexture(`road_v2_${key}`, 512, 512, (ctx, w, h) => {
+    // Rich textured charcoal asphalt
+    ctx.fillStyle = opts.asphalt || '#2a2f36';
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle aggregate grain
-    for (let i = 0; i < 1600; i++) {
+    // Fine aggregate mineral grain
+    for (let i = 0; i < 2000; i++) {
       const gx = (i * 73) % w;
       const gy = (i * 197) % h;
-      const shade = 36 + (i % 28);
-      ctx.fillStyle = `rgb(${shade},${shade + 2},${shade + 4})`;
+      const shade = 34 + (i % 30);
+      ctx.fillStyle = `rgb(${shade},${shade + 2},${shade + 5})`;
       ctx.fillRect(gx, gy, 2, 2);
     }
 
-    // Edge lines
-    ctx.fillStyle = opts.edgeColor || '#e5e7eb';
-    ctx.fillRect(14, 0, 8, h);
-    ctx.fillRect(w - 22, 0, 8, h);
+    // Subtle tire-wear wheel tracks for surface depth
+    ctx.fillStyle = 'rgba(0,0,0,0.14)';
+    const trackW = Math.round(w * 0.072);
+    ctx.fillRect(Math.round(w * 0.19), 0, trackW, h);
+    ctx.fillRect(Math.round(w * 0.34), 0, trackW, h);
+    ctx.fillRect(Math.round(w * 0.59), 0, trackW, h);
+    ctx.fillRect(Math.round(w * 0.74), 0, trackW, h);
 
-    // Lane dividers
+    // Crisp solid white edge lines (no harsh yellow clutter)
+    ctx.fillStyle = opts.edgeColor || 'rgba(241, 245, 249, 0.88)';
+    ctx.fillRect(14, 0, 7, h);
+    ctx.fillRect(w - 21, 0, 7, h);
+
+    // Subtle crisp white dashed lane dividers
     const lanes = opts.lanes || 2;
-    ctx.fillStyle = opts.centerColor || '#f5c542';
-    if (lanes >= 4) {
-      // Median double yellow
-      ctx.fillRect(w / 2 - 8, 0, 5, h);
-      ctx.fillRect(w / 2 + 3, 0, 5, h);
-      // Dashed inner lane stripes
-      ctx.fillStyle = '#e5e7eb';
-      for (let y = 0; y < h; y += 90) {
-        ctx.fillRect(w * 0.25, y + 12, 5, 48);
-        ctx.fillRect(w * 0.75, y + 12, 5, 48);
+    ctx.fillStyle = opts.centerColor || 'rgba(241, 245, 249, 0.80)';
+    if (lanes >= 6) {
+      // Narrow raised-feeling subtle double white median divider
+      ctx.fillRect(w / 2 - 6, 0, 4, h);
+      ctx.fillRect(w / 2 + 2, 0, 4, h);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
+      for (let y = 0; y < h; y += 96) {
+        ctx.fillRect(w * 0.17, y + 16, 4, 44);
+        ctx.fillRect(w * 0.33, y + 16, 4, 44);
+        ctx.fillRect(w * 0.67, y + 16, 4, 44);
+        ctx.fillRect(w * 0.83, y + 16, 4, 44);
       }
-      if (lanes >= 6) {
-        for (let y = 0; y < h; y += 90) {
-          ctx.fillRect(w * 0.16, y + 12, 4, 46);
-          ctx.fillRect(w * 0.84, y + 12, 4, 46);
-        }
+    } else if (lanes >= 4) {
+      // Crisp white median strip + dashed lane dividers
+      ctx.fillRect(w / 2 - 4, 0, 3, h);
+      ctx.fillRect(w / 2 + 1, 0, 3, h);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.70)';
+      for (let y = 0; y < h; y += 96) {
+        ctx.fillRect(w * 0.25, y + 16, 4, 46);
+        ctx.fillRect(w * 0.75, y + 16, 4, 46);
       }
     } else {
-      for (let y = 0; y < h; y += 84) {
-        ctx.fillRect(w / 2 - 4, y + 10, 8, 44);
+      // Clean subtle white center dashes (Village / SH 2-lane)
+      for (let y = 0; y < h; y += 96) {
+        ctx.fillRect(w / 2 - 3, y + 18, 6, 44);
       }
     }
   }, 1, opts.repeatY || 4, maxAniso);
@@ -106,48 +121,42 @@ export function createCurtainGlassTexture() {
       ctx.lineTo(w, y);
       ctx.stroke();
     }
-    // Subtle sky sheen bands
     ctx.fillStyle = 'rgba(186,230,253,0.08)';
     ctx.fillRect(10, 12, 110, 16);
     ctx.fillRect(136, 98, 96, 14);
   });
 }
 
-export function createSignTexture(key, title, subtitle, bg, fg, border = null) {
-  return makeCanvasTexture(`sign_${key}_${title}`, 512, 192, (ctx, w, h) => {
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
-    if (border) {
-      ctx.strokeStyle = border;
-      ctx.lineWidth = 10;
-      ctx.strokeRect(8, 8, w - 16, h - 16);
-    }
-    ctx.fillStyle = fg;
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 52px "Plus Jakarta Sans", "Noto Sans Malayalam", sans-serif';
-    ctx.fillText(title, w / 2, subtitle ? h * 0.48 : h * 0.58);
-    if (subtitle) {
-      ctx.font = '600 32px "Noto Sans Malayalam", "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(subtitle, w / 2, h * 0.78);
-    }
+export function createSignTexture(key, title, subtitle, bg, fg, border = null, opts = {}) {
+  return createCenteredSignTexture(key, title, subtitle, {
+    bg,
+    fg,
+    border,
+    width: opts.width || 512,
+    height: opts.height || 160,
+    subFg: opts.subFg,
   });
 }
 
 export function createPlateTexture(plateText) {
-  return makeCanvasTexture(`plate_${plateText}`, 256, 64, (ctx, w, h) => {
+  const safe = String(plateText || 'KL-00-SIM').toUpperCase().slice(0, 12);
+  return makeCanvasTexture(`plate_${safe}`, 256, 64, (ctx, w, h) => {
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#1d4ed8';
-    ctx.fillRect(0, 0, 26, h);
+    ctx.fillRect(0, 0, 28, h);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 12px sans-serif';
+    ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('IND', 13, 44);
+    ctx.textBaseline = 'middle';
+    ctx.fillText('IND', 14, h * 0.62);
     ctx.strokeStyle = '#111827';
     ctx.lineWidth = 4;
     ctx.strokeRect(2, 2, w - 4, h - 4);
     ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 28px "Chakra Petch", monospace';
-    ctx.fillText(plateText, w * 0.55, 42);
+    ctx.font = 'bold 26px "Chakra Petch", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(safe, 28 + (w - 28) / 2, h / 2 + 1);
   });
 }

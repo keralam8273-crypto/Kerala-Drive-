@@ -28,6 +28,6 @@ export function createVehicle() {
     secondary: 0x0f172a,
     boardTitle: 'DOUBLE DECKER',
     boardSub: 'ഡബിൾ ഡെക്കർ',
-    plate: 'KL-15-A-1011',
+    plate: 'KL-00-DBL',
   });
 }

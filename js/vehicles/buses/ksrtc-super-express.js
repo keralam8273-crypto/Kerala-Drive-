@@ -28,6 +28,6 @@ export function createVehicle() {
     acPod: true,
     boardTitle: 'SUPER EXPRESS',
     boardSub: 'സൂപ്പർ എക്സ്പ്രസ്',
-    plate: 'KL-15-A-1006',
+    plate: 'KL-00-BUS',
   });
 }

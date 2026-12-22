@@ -6,13 +6,22 @@ const SIDE_WALLS = [0xe2e8f0, 0xf1f5f9, 0xded8cc, 0xdbeafe];
 
 export function buildCommercialGlass(seed = 1) {
   const g = new THREE.Group();
-  const h = seed % 2 === 0 ? 18 : 14.5; // 4-5 floors
-  const sideMat = new THREE.MeshStandardMaterial({ color: SIDE_WALLS[seed % SIDE_WALLS.length], roughness: 0.9 });
+  const h = seed % 2 === 0 ? 18.5 : 14.8;
+  const sideMat = new THREE.MeshStandardMaterial({ color: SIDE_WALLS[seed % SIDE_WALLS.length], roughness: 0.88 });
+  const finMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.72 });
+
   const body = new THREE.Mesh(new THREE.BoxGeometry(16, h, 11), sideMat);
   body.position.y = h / 2;
   body.castShadow = true;
   body.receiveShadow = true;
   g.add(body);
+
+  // Architectural concrete side fins framing curtain wall
+  for (const fx of [-8.0, 0, 8.0]) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.45, h, 0.75), finMat);
+    fin.position.set(fx, h / 2, 5.65);
+    g.add(fin);
+  }
 
   // Ground floor shutters
   for (let i = 0; i < 4; i++) {
@@ -24,7 +33,7 @@ export function buildCommercialGlass(seed = 1) {
     g.add(sh);
   }
 
-  // Front reflective dark-tinted black glass curtain wall with mullions
+  // Front reflective dark-tinted glass curtain wall with aluminum grid mullions
   const curtain = new THREE.Mesh(
     new THREE.PlaneGeometry(15.2, h - 4.2),
     new THREE.MeshPhysicalMaterial({
@@ -37,7 +46,17 @@ export function buildCommercialGlass(seed = 1) {
   curtain.position.set(0, 3.8 + (h - 4.2) / 2, 5.55);
   g.add(curtain);
 
-  // AC outdoor units & exhaust fan holes on plain plastered side walls
+  // Rooftop parapet, overhead water tank & stair room
+  const parapet = new THREE.Mesh(new THREE.BoxGeometry(16.4, 0.75, 11.4), finMat);
+  parapet.position.set(0, h + 0.35, 0);
+  const tankMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 1.6, 12), tankMat);
+  tank.position.set(-4.2, h + 1.4, -2.0);
+  const tank2 = tank.clone();
+  tank2.position.x = -2.2;
+  g.add(parapet, tank, tank2);
+
+  // Side AC outdoor units & exhaust louvers
   const acMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.7 });
   const darkHole = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 });
   for (let floor = 1; floor <= 3; floor++) {

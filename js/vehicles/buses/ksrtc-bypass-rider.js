@@ -27,6 +27,6 @@ export function createVehicle() {
     secondary: 0xea580c,
     boardTitle: 'BYPASS RIDER',
     boardSub: 'ബൈപാസ് റൈഡർ',
-    plate: 'KL-15-A-1010',
+    plate: 'KL-00-BUS',
   });
 }

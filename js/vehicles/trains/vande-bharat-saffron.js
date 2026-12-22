@@ -26,7 +26,7 @@ export function createVehicle() {
     ...SPEC,
     primary: 0xea580c,
     stripe: 0x374151,
-    coaches: 3,
+    coaches: 10,
     aeroNose: true,
     pantograph: true,
   });

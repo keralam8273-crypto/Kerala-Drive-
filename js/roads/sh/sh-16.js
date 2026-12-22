@@ -6,7 +6,7 @@ export const ROAD_PRESET = {
   malayalam: 'സംസ്ഥാനപാത 16 (മൂന്നാർ)',
   type: 'SH',
   lanes: 2,
-  width: 10.5,
+  width: 14,
   milestoneBg: '#16a34a',
   milestoneFg: '#ffffff',
   mapColor: '#f59e0b',

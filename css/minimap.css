@@ -1,34 +1,31 @@
-/* Compact corner minimap */
-.minimap-box {
+/* Transparent ghost-style circular rotating minimap — ZERO black box beneath */
+.minimap-circle-wrap {
   position: fixed;
-  bottom: 40px;
-  left: 16px;
-  width: 176px;
-  border-radius: 11px;
+  top: 14px;
+  left: 14px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
   overflow: hidden;
-  border: 1px solid var(--border-subtle);
-  background: #0c1419;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.04);
   cursor: pointer;
-  z-index: 22;
+  z-index: 25;
+  opacity: 0.88;
 }
 
-#minimap-canvas {
+.minimap-circle-wrap canvas {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  border-radius: 50%;
 }
 
-.minimap-label {
-  display: flex;
-  justify-content: space-between;
-  padding: 4px 8px;
-  font-size: 10px;
-  color: var(--text-muted);
-  background: rgba(12, 16, 20, 0.92);
-}
-
-.minimap-hint {
-  color: var(--accent);
-  font-weight: 600;
+@media (max-width: 780px) {
+  .minimap-circle-wrap {
+    width: 84px;
+    height: 84px;
+    top: 10px;
+    left: 10px;
+  }
 }

@@ -1,7 +1,11 @@
 // File: js/core/chunk-pool.js
-// Manages active 3D road/terrain chunks with clean pooling & safe disposal (no leaked texture disposal)
+// Full 2D radial chunk pool ("cx,cz") for true 360° open-world streaming with safe disposal
 export function createChunkPool(scene, chunkLength = 120) {
   const active = new Map();
+
+  function keyOf(ix, iz) {
+    return `${ix},${iz}`;
+  }
 
   function disposeGroup(group) {
     group.traverse((obj) => {
@@ -19,50 +23,86 @@ export function createChunkPool(scene, chunkLength = 120) {
     scene.remove(group);
   }
 
-  function has(index) {
-    return active.has(index);
+  function has(ix, iz = 0) {
+    if (typeof ix === 'string') return active.has(ix);
+    return active.has(keyOf(ix, iz));
   }
 
-  function set(index, chunkData) {
-    if (active.has(index)) {
-      remove(index);
+  function set(ix, izOrData, maybeData) {
+    const isLegacy = maybeData === undefined;
+    const key = isLegacy ? keyOf(0, ix) : keyOf(ix, izOrData);
+    const chunkData = isLegacy ? izOrData : maybeData;
+    if (active.has(key)) {
+      remove(key);
     }
-    active.set(index, chunkData);
+    active.set(key, { ...chunkData, key, ix: isLegacy ? 0 : ix, iz: isLegacy ? ix : izOrData });
     scene.add(chunkData.group);
   }
 
-  function remove(index) {
-    const entry = active.get(index);
+  function remove(keyOrIx, maybeIz) {
+    const key = typeof keyOrIx === 'string' ? keyOrIx : (maybeIz === undefined ? keyOf(0, keyOrIx) : keyOf(keyOrIx, maybeIz));
+    const entry = active.get(key);
     if (!entry) return;
     disposeGroup(entry.group);
-    active.delete(index);
+    active.delete(key);
   }
 
-  function pruneOutside(centerIndex, behindCount = 1, aheadCount = 4) {
-    for (const [idx] of active) {
-      if (idx < centerIndex - behindCount || idx > centerIndex + aheadCount) {
-        remove(idx);
+  function pruneOutside2D(centerXIdx, centerZIdx, radiusX = 2, behindZ = 1, aheadZ = 2) {
+    for (const [key, entry] of active) {
+      if (
+        entry.ix < centerXIdx - radiusX ||
+        entry.ix > centerXIdx + radiusX ||
+        entry.iz < centerZIdx - behindZ ||
+        entry.iz > centerZIdx + aheadZ
+      ) {
+        remove(key);
       }
     }
   }
 
+  // Backward-compatible 1D helper
+  function pruneOutside(centerZIdx, behindCount = 1, aheadCount = 3) {
+    pruneOutside2D(0, centerZIdx, 2, behindCount, aheadCount);
+  }
+
   function clearAll() {
-    for (const idx of [...active.keys()]) {
-      remove(idx);
+    for (const key of [...active.keys()]) {
+      remove(key);
     }
   }
 
-  function getNearbyObstacles(z, range = 55) {
-    const idx = Math.floor(z / chunkLength);
+  function getNearbyObstacles(xOrZ, zOrRange, maybeRange) {
+    const px = maybeRange === undefined ? 0 : xOrZ;
+    const pz = maybeRange === undefined ? xOrZ : zOrRange;
+    const range = maybeRange === undefined ? (zOrRange || 50) : maybeRange;
+    const rSq = range * range;
     const out = [];
-    for (let i = idx - 1; i <= idx + 1; i++) {
-      const entry = active.get(i);
-      if (entry && entry.obstacles) {
-        for (const obs of entry.obstacles) {
-          if (Math.abs(obs.z - z) <= range) {
-            out.push(obs);
-          }
+    for (const entry of active.values()) {
+      const obsList = entry.obstacles;
+      if (!obsList) continue;
+      for (let i = 0; i < obsList.length; i++) {
+        const obs = obsList[i];
+        const dx = obs.x - px;
+        const dz = obs.z - pz;
+        if (dx * dx + dz * dz <= rSq) {
+          out.push(obs);
         }
+      }
+    }
+    return out;
+  }
+
+  function getNearbyPonds(x, z, range = 60) {
+    const out = [];
+    const rSq = range * range;
+    for (const entry of active.values()) {
+      const ponds = entry.ponds;
+      if (!ponds) continue;
+      for (let i = 0; i < ponds.length; i++) {
+        const p = ponds[i];
+        const dx = p.x - x;
+        const dz = p.z - z;
+        if (dx * dx + dz * dz <= rSq) out.push(p);
       }
     }
     return out;
@@ -78,12 +118,15 @@ export function createChunkPool(scene, chunkLength = 120) {
 
   return {
     chunkLength,
+    keyOf,
     has,
     set,
     remove,
     pruneOutside,
+    pruneOutside2D,
     clearAll,
     getNearbyObstacles,
+    getNearbyPonds,
     getAllEntries,
     getActiveCount,
   };

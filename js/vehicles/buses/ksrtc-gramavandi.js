@@ -27,6 +27,6 @@ export function createVehicle() {
     secondary: 0xfacc15,
     boardTitle: 'GRAMAVANDI',
     boardSub: 'ഗ്രാമവണ്ടി',
-    plate: 'KL-15-A-1009',
+    plate: 'KL-00-BUS',
   });
 }

@@ -1,57 +1,72 @@
-/* Responsive breakpoints and mobile touch visibility */
-@media (max-width: 1080px) {
-  .hud-actions {
-    flex-wrap: wrap;
-    max-width: 280px;
-    justify-content: flex-end;
+/* Responsive Portrait & Landscape two-handed rules (loaded LAST so overrides always win) */
+@media (max-width: 780px) and (orientation: portrait) {
+  .drive-controls-layer {
+    height: 158px;
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
   }
-  .controls-hint {
-    display: none;
+  .vc-wheel-box {
+    width: 104px;
+    height: 104px;
   }
-}
-
-@media (max-width: 780px) {
-  #rear-view-mirror {
-    display: none;
+  .vc-wheel-svg {
+    width: 96px;
+    height: 96px;
   }
-  #hud-top-left {
-    max-width: 56vw;
-    padding: 8px 10px;
+  .ghost-pedal {
+    width: 52px;
+    height: 68px;
   }
-  .hud-brand {
-    font-size: 12px;
+  .ghost-pedal-tall {
+    width: 54px;
+    height: 92px;
   }
-  .hud-meta-line {
-    font-size: 11px;
+  .ghost-slider-wrap {
+    height: 112px;
+    width: 42px;
   }
-  .hud-btn {
-    height: 32px;
-    padding: 0 9px;
-    font-size: 11px;
-  }
-  .touch-controls {
-    display: flex;
-  }
-  .hud-bottom-dock {
-    bottom: 84px;
-  }
-  .minimap-box {
-    top: 108px;
-    bottom: auto;
-    left: 12px;
-    width: 120px;
+  .ghost-v-slider {
+    width: 74px;
   }
   .phone-frame {
     right: 50%;
     transform: translateX(50%);
-    width: min(330px, 92vw);
+    width: min(336px, 92vw);
     height: min(560px, 80vh);
   }
 }
 
-@media (pointer: coarse) {
-  .touch-controls {
-    display: flex;
+@media (max-height: 500px) and (orientation: landscape) {
+  .drive-controls-layer {
+    height: 132px;
+    padding: 6px 22px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .vc-wheel-box {
+    width: 96px;
+    height: 96px;
+  }
+  .vc-wheel-svg {
+    width: 88px;
+    height: 88px;
+  }
+  .ghost-pedal {
+    width: 50px;
+    height: 60px;
+  }
+  .ghost-pedal-tall {
+    width: 52px;
+    height: 82px;
+  }
+  .ghost-slider-wrap {
+    height: 104px;
+    width: 40px;
+  }
+  .ghost-v-slider {
+    width: 68px;
+  }
+  .phone-frame {
+    top: 62px;
+    right: 12px;
+    height: calc(100vh - 74px);
   }
 }
 

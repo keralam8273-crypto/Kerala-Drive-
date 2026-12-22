@@ -28,6 +28,6 @@ export function createVehicle() {
     acPod: true,
     boardTitle: 'MINNAL',
     boardSub: 'മിന്നൽ · SUPER DELUXE',
-    plate: 'KL-15-A-1007',
+    plate: 'KL-00-BUS',
   });
 }

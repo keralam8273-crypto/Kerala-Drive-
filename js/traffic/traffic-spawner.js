@@ -34,8 +34,12 @@ const TRAFFIC_POOL = [
 
 const DENSITY_COUNTS = {
   off: 0,
-  low: 5,
-  medium: 9,
+  empty: 0,
+  light: 3,
+  low: 4,
+  moderate: 7,
+  medium: 8,
+  busy: 11,
   heavy: 14,
 };
 
@@ -74,8 +78,9 @@ function disposeNpcMesh(scene, mesh) {
   });
 }
 
-export function createTrafficSpawner(scene, initialDensity = 'medium') {
-  let density = DENSITY_COUNTS[initialDensity] !== undefined ? initialDensity : 'medium';
+export function createTrafficSpawner(scene, initialDensity = 'moderate') {
+  let density = DENSITY_COUNTS[initialDensity] !== undefined ? initialDensity : 'moderate';
+  let drivingSide = 'left'; // 'left' (Kerala/India) | 'right'
   let spawnCounter = 1;
   const npcs = [];
   const obstacleScratch = [];
@@ -114,9 +119,11 @@ export function createTrafficSpawner(scene, initialDensity = 'medium') {
     }
 
     const roadCX = getRoadCenterX(zSpawn);
-    const xSpawn = direction === 1
-      ? computeLaneTargetX(roadCX, roadHalfWidth, lanes, laneIndex, 0)
-      : computeOncomingTargetX(roadCX, roadHalfWidth, lanes, laneIndex, 0);
+    const sideSign = drivingSide === 'left' ? 1 : -1;
+    const rawOffset = direction === 1
+      ? computeLaneTargetX(0, roadHalfWidth, lanes, laneIndex, 0)
+      : computeOncomingTargetX(0, roadHalfWidth, lanes, laneIndex, 0);
+    const xSpawn = roadCX + rawOffset * sideSign;
     const baseHeading = getRoadHeading(zSpawn) + (direction === 1 ? 0 : Math.PI);
 
     mesh.position.set(xSpawn, 0, zSpawn);
@@ -207,9 +214,11 @@ export function createTrafficSpawner(scene, initialDensity = 'medium') {
         const overtakeShift = updateOvertakingAI(npc, avoidance, roadCX, roadHalfWidth, npcs, playerState, dt);
 
         const lookRoadX = getRoadCenterX(npc.z + npc.direction * 14);
-        const targetX = npc.direction === 1
-          ? computeLaneTargetX(lookRoadX, roadHalfWidth, lanes, npc.laneIndex, overtakeShift)
-          : computeOncomingTargetX(lookRoadX, roadHalfWidth, lanes, npc.laneIndex, overtakeShift);
+        const sideSign = drivingSide === 'left' ? 1 : -1;
+        const baseOff = npc.direction === 1
+          ? computeLaneTargetX(0, roadHalfWidth, lanes, npc.laneIndex, 0)
+          : computeOncomingTargetX(0, roadHalfWidth, lanes, npc.laneIndex, 0);
+        const targetX = lookRoadX + baseOff * sideSign + overtakeShift;
 
         const steerInfo = computeSmoothSteering(npc, targetX, getRoadCenterX, getRoadHeading, dt);
 
@@ -282,10 +291,16 @@ export function createTrafficSpawner(scene, initialDensity = 'medium') {
     }
   }
 
+  function setDrivingSide(side) {
+    drivingSide = side === 'right' ? 'right' : 'left';
+  }
+
   return {
     update,
     setDensity,
     getDensity,
+    setDrivingSide,
+    getDrivingSide: () => drivingSide,
     getCount,
     getObstacles,
     getNearestRearDistance,

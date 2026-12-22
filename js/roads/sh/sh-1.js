@@ -6,7 +6,7 @@ export const ROAD_PRESET = {
   malayalam: 'സംസ്ഥാനപാത 1 (എം.സി റോഡ്)',
   type: 'SH',
   lanes: 2,
-  width: 11.5,
+  width: 14,
   milestoneBg: '#16a34a',
   milestoneFg: '#ffffff',
   mapColor: '#f59e0b',
