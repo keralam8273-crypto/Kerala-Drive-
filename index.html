@@ -177,9 +177,9 @@
 
         <div id="phone-app-view" class="phone-app-view hidden">
           <div class="app-view-header">
-            <button id="phone-app-back" class="app-back-btn" type="button">‹ Home</button>
+            <button id="phone-app-back" class="app-back-btn" type="button" aria-label="Back">◁</button>
             <h3 id="phone-app-title">App</h3>
-            <button id="phone-close-inline" class="app-back-btn" type="button">×</button>
+            <button id="phone-close-inline" class="app-back-btn" type="button" aria-label="Close">✕</button>
           </div>
           <div id="phone-app-body" class="app-view-body"></div>
         </div>
@@ -192,10 +192,10 @@
       </div>
 
       <div id="phone-dock" class="phone-dock">
-        <button class="dock-btn" data-app="call" type="button" title="Phone">Call</button>
-        <button class="dock-btn" data-app="map" type="button" title="Navigation">Map</button>
-        <button class="dock-btn" data-app="contacts" type="button" title="Vehicles">Fleet</button>
-        <button class="dock-btn" data-app="settings" type="button" title="Settings">Prefs</button>
+        <button class="dock-btn" data-app="call" type="button" title="Call"><span class="dock-ico">📞</span><span class="dock-lbl">Call</span></button>
+        <button class="dock-btn" data-app="messages" type="button" title="Messages"><span class="dock-ico">💬</span><span class="dock-lbl">Msgs</span></button>
+        <button class="dock-btn" data-app="map" type="button" title="Map"><span class="dock-ico">🗺️</span><span class="dock-lbl">Map</span></button>
+        <button class="dock-btn" data-app="settings" type="button" title="Settings"><span class="dock-ico">⚙️</span><span class="dock-lbl">Set</span></button>
       </div>
 
       <nav class="phone-nav-bar" aria-label="Android Navigation Bar">
@@ -206,15 +206,15 @@
     </aside>
 
     <!-- Full-Screen Expandable Color-Coded Map -->
-    <section id="full-map-overlay" class="full-map-overlay hidden" aria-label="Full World Map">
+    <section id="full-map-overlay" class="full-map-overlay hidden" aria-label="Map">
       <div class="full-map-header">
         <div>
-          <h2>Kerala &amp; Global Route Map</h2>
+          <h2>Map</h2>
           <p class="full-map-sub">Click anywhere to place a bookmark pin or fast travel.</p>
         </div>
         <div class="full-map-actions">
           <button id="btn-map-center" class="hud-btn" type="button">Center Player</button>
-          <button id="btn-map-close" class="hud-btn hud-btn-accent" type="button">Close (M)</button>
+          <button id="btn-map-close" class="hud-btn hud-btn-accent" type="button">✕ Close</button>
         </div>
       </div>
       <div class="full-map-body">
@@ -227,6 +227,12 @@
         </aside>
       </div>
     </section>
+
+    <!-- Always-available Startup Cache Reset & Safe Mode Gear Icon (runs even if main.js throws!) -->
+    <script type="module">
+      import { initStartupResetControl } from './js/diagnostics/startup-reset.js';
+      initStartupResetControl();
+    </script>
 
     <!-- Main Zero-Build ES Module Entry Point -->
     <script type="module" src="./js/core/main.js"></script>

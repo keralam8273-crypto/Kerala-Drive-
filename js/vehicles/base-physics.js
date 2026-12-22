@@ -111,12 +111,48 @@ export function attachLights(group, halfWidth, halfLength, yFront = 0.85, yRear 
   group.userData.lightRefs = { headMat, tailMat, indLeftMat, indRightMat, beam };
 }
 
+/**
+ * Adds realistic door seam lines, sculpted side door handles, and keyhole lock dots
+ * while keeping windows solid glossy BLACK tinted with zero interiors visible.
+ */
+export function attachDoorDetails(group, halfWidth, yHandle = 0.88, frontZ = 0.35, rearZ = -0.68) {
+  const seamMat = new THREE.MeshBasicMaterial({ color: 0x05070a, transparent: true, opacity: 0.72 });
+  const handleMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.2, metalness: 0.9 });
+  const lockMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3, metalness: 0.85 });
+
+  for (const side of [-1, 1]) {
+    const xFace = side * (halfWidth + 0.015);
+    // Vertical door panel seams
+    const zs = rearZ !== null ? [frontZ + 0.48, frontZ - 0.52, rearZ - 0.48] : [frontZ + 0.48, frontZ - 0.52];
+    for (const sz of zs) {
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.56, 0.018), seamMat);
+      seam.position.set(xFace, yHandle - 0.14, sz);
+      group.add(seam);
+    }
+
+    // Front & rear sculpted pull door handles + lock keyhole dot
+    const handleZs = rearZ !== null ? [frontZ - 0.24, rearZ - 0.22] : [frontZ - 0.24];
+    handleZs.forEach((hz, idx) => {
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.042, 0.19), handleMat);
+      handle.position.set(side * (halfWidth + 0.025), yHandle, hz);
+      group.add(handle);
+      if (idx === 0) {
+        const lockDot = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 8), lockMat);
+        lockDot.rotation.z = Math.PI / 2;
+        lockDot.position.set(side * (halfWidth + 0.026), yHandle - 0.005, hz - 0.12);
+        group.add(lockDot);
+      }
+    });
+  }
+}
+
 export function createVehicleState(spec) {
   return {
     spec,
     position: new THREE.Vector3(0, 0, 0),
     heading: 0,
     speed: 0, // m/s
+    gear: 'D', // 'P' | 'R' | 'N' | 'D'
     steerAngle: 0,
     wheelSpin: 0,
     distance: 0,
@@ -131,22 +167,37 @@ export function createVehicleState(spec) {
 
 export function stepVehiclePhysics(state, input, mods, surfaceGrip, dt) {
   const { spec } = state;
+  const gear = state.gear || 'D';
   const maxSpeedMs = ((spec.maxSpeedKmh || 100) * (mods.speedMult || 1)) / 3.6;
   const accel = (spec.accel || 10) * (mods.speedMult ? 0.7 + mods.speedMult * 0.3 : 1);
   const brakeForce = (spec.brake || 18) * (mods.brakeMult || 1);
   const grip = THREE.MathUtils.clamp((mods.tireGrip || 1.0) * surfaceGrip, 0.35, 1.5);
 
-  if (input.throttle > 0) {
-    state.speed += accel * input.throttle * grip * dt;
+  // Strict P / R / N / D logic: Brake ONLY decelerates to 0 — NEVER auto-reverses!
+  if (gear === 'P') {
+    state.speed *= Math.exp(-8.5 * dt);
+    if (Math.abs(state.speed) < 0.08) state.speed = 0;
   } else if (input.brake > 0) {
-    if (state.speed > 0.6) {
-      state.speed -= brakeForce * input.brake * grip * dt;
+    if (Math.abs(state.speed) <= brakeForce * input.brake * grip * dt) {
+      state.speed = 0;
     } else {
-      state.speed -= (accel * 0.42) * input.brake * dt;
+      state.speed -= Math.sign(state.speed) * brakeForce * input.brake * grip * dt;
     }
+  } else if (input.reverse > 0 && (spec.isBoat || spec.isTrain)) {
+    if (state.speed > 0) {
+      state.speed = Math.max(0, state.speed - brakeForce * input.reverse * grip * dt);
+    } else {
+      state.speed -= (accel * 0.52) * input.reverse * grip * dt;
+    }
+  } else if (input.throttle > 0 && gear === 'D') {
+    if (state.speed < 0) state.speed += brakeForce * input.throttle * dt;
+    else state.speed += accel * input.throttle * grip * dt;
+  } else if (input.throttle > 0 && gear === 'R') {
+    if (state.speed > 0) state.speed -= brakeForce * input.throttle * dt;
+    else state.speed -= (accel * 0.45) * input.throttle * grip * dt;
   } else {
-    // Natural rolling resistance / drag
-    const drag = spec.isBoat ? 0.85 : 1.35;
+    // Natural rolling resistance / drag (Neutral coasts more freely)
+    const drag = gear === 'N' ? 0.45 : spec.isBoat ? 0.85 : 1.35;
     if (Math.abs(state.speed) < drag * dt) state.speed = 0;
     else state.speed -= Math.sign(state.speed) * drag * dt;
   }
@@ -156,7 +207,7 @@ export function stepVehiclePhysics(state, input, mods, surfaceGrip, dt) {
   }
 
   state.speed = THREE.MathUtils.clamp(state.speed, -maxSpeedMs * 0.32, maxSpeedMs);
-  state.isReversing = state.speed < -0.4;
+  state.isReversing = gear === 'R' || state.speed < -0.25;
 
   const targetSteer = input.steer * (spec.isTrain ? 0.08 : spec.isBoat ? 0.55 : 0.42);
   state.steerAngle = THREE.MathUtils.lerp(state.steerAngle, targetSteer, 1 - Math.exp(-9 * dt));

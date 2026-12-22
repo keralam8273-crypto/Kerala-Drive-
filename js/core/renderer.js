@@ -1,5 +1,6 @@
 // File: js/core/renderer.js
 import * as THREE from 'three';
+import { recordQuickError } from '../diagnostics/startup-reset.js';
 
 export function detectSoftwareWebGL() {
   try {
@@ -16,29 +17,45 @@ export function detectSoftwareWebGL() {
   }
 }
 
-export function createRenderer(container) {
+export function createRenderer(container, opts = {}) {
+  const safeMode = !!opts.safeMode;
   const isSoftwareGl = detectSoftwareWebGL();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x8ec5e8);
   scene.fog = new THREE.FogExp2(0x9ecbe8, 0.0024);
 
-  const renderer = new THREE.WebGLRenderer({
-    antialias: !isSoftwareGl,
-    powerPreference: 'high-performance',
-    preserveDrawingBuffer: false,
-  });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: !isSoftwareGl && !safeMode,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: false,
+    });
+  } catch (err) {
+    recordQuickError(`WebGL init failed: ${err?.message || err}`);
+    if (container) {
+      container.innerHTML = `<div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#0d1518;color:#f8fafc;text-align:center;font-family:system-ui,sans-serif;">
+        <div style="max-width:360px;">
+          <h2 style="margin:0 0 8px;font-size:18px;">3D Graphics Unavailable</h2>
+          <p style="margin:0;color:#cbd5e1;font-size:13px;line-height:1.5;">Tap the ⚙️ icon at the top right to try Safe Mode Reload or Reset &amp; Clear Cache.</p>
+        </div>
+      </div>`;
+    }
+    throw err;
+  }
 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(isSoftwareGl || safeMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.25));
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = !isSoftwareGl;
+  renderer.shadowMap.enabled = !isSoftwareGl && !safeMode;
   renderer.shadowMap.type = THREE.BasicShadowMap;
   renderer.autoClear = false;
 
   // Load RoomEnvironment safely so addon failure never blocks boot
-  import('three/addons/environments/RoomEnvironment.js')
+  if (!safeMode) {
+    import('three/addons/environments/RoomEnvironment.js')
     .then(({ RoomEnvironment }) => {
       try {
         const pmrem = new THREE.PMREMGenerator(renderer);
@@ -49,12 +66,15 @@ export function createRenderer(container) {
         // Fallback silently to direct hemisphere + key lighting
       }
     })
-    .catch(() => {
-      // Optional addon unavailable; scene remains brightly lit via Hemisphere + Directional lights
-    });
+      .catch(() => {
+        // Optional addon unavailable; scene remains brightly lit via Hemisphere + Directional lights
+      });
+  }
 
-  container.innerHTML = '';
-  container.appendChild(renderer.domElement);
+  if (container) {
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+  }
 
   const camera = new THREE.PerspectiveCamera(
     62,

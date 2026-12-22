@@ -1,5 +1,6 @@
 // File: js/diagnostics/error-handler.js
 import { buildCrashLog } from './crash-log-builder.js';
+import { recordQuickError } from './startup-reset.js';
 
 export function installErrorHandler(overlayUI, getSnapshot, setWebGLHook = null) {
   let handling = false;
@@ -10,6 +11,7 @@ export function installErrorHandler(overlayUI, getSnapshot, setWebGLHook = null)
     try {
       const report = buildCrashLog(errorInfo, getSnapshot);
       const summary = `${errorInfo.type || 'Error'}: ${errorInfo.message || 'Unexpected failure'} (${errorInfo.filename || 'inline'}:${errorInfo.lineno || 0})`;
+      recordQuickError(summary);
       overlayUI?.show(
         fatal ? 'Runtime Error Caught' : 'System Notice',
         summary,

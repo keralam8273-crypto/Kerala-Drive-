@@ -1,13 +1,89 @@
 ================================================================================
   KERALA ROADS 3D — PROJECT DEV LOG & ARCHITECTURE MANIFEST
 ================================================================================
-Version:          v1.3.0
+Version:          v1.5.0
 Architecture:     Zero-Build Native ES Modules (Three.js v0.170.0 via CDN importmap)
 Deployment:       GitHub Pages Ready (no bundler, no Node runtime required)
-Counts:           233 JS modules | 17 CSS files | 3 SVG branding assets
+Counts:           247 JS modules | 17 CSS files | 3 SVG branding assets
 Strict Rules:     NO humans/animals | Solid BLACK tinted windows | NO instrumental BGM
                   Safe fictional KL-00 plates | Realistic landmark spacing (360m+)
                   Zero-Combined Single-Responsibility Architecture
+
+--------------------------------------------------------------------------------
+CHANGELOG — v1.5.0 (Emergency Stability, Reset Gear, Ribbon Road & Part 5 Master)
+--------------------------------------------------------------------------------
+- STARTUP CACHE RESET & SAFE MODE (js/diagnostics/startup-reset.js +
+  js/diagnostics/error-handler.js + index.html): Always-accessible transparent
+  Settings gear icon at the top corner from Frame 0 (runs independently before
+  main.js so it still works if main.js throws). Offers Reset & Clear Cache,
+  Safe Mode Reload (?safemode=1 with no shadows/antialias/traffic), and Quick
+  Diagnostics showing caught error filenames/line numbers.
+- SEVERE LAG & STUTTER ELIMINATION (js/core/main.js + js/core/renderer.js):
+  * Replaced per-frame gatherChunkRefs() + clearTerrainZones() full rebuild with
+    a dirty-flag cache (chunksDirty) that refreshes ONLY when chunks stream or
+    prune — removing the #1 frame-time bottleneck.
+  * Cached sharedVillageMat and sharedPocketMat globally instead of allocating
+    new MeshStandardMaterial instances on every off-road chunk.
+  * Throttled cloth-wave flag vertex buffer uploads from every frame to ~25 Hz.
+  * Capped renderer pixelRatio to <= 1.25 (1.0 in Safe Mode / Software GL) and
+    disabled antialias, shadows & RoomEnvironment in Safe Mode.
+- COLLAPSIBLE GEAR ICON & EXTRA CONTROLS DRAWER
+  (js/core/controllers/gear-shifter.js, extra-controls-drawer.js,
+  js/vehicles/base-physics.js): Brake strictly stops at 0 km/h (NEVER
+  auto-reverses). Single compact transparent Gear icon (P/R/N/D) pops out a
+  translucent pill menu; single toggle icon hides Left/Right Indicator, Hazard,
+  Wipers, Horn, and Headlights. Reverse camera now triggers only in R/reversing.
+- LARGER STEERING WHEEL & WHEEL SIZE SETTING (css/base-layout.css,
+  css/responsive.css, js/phone/apps/settings.js): Enlarged wheel (178px portrait,
+  198px landscape, +28px invisible outer touch padding) plus Small/Medium/Large/
+  XL selector and Master Sound toggle inside collapsed Phone Settings accordions.
+- SEAMLESS RIBBON ROAD (js/roads/road-ribbon-mesh.js): Replaced 12 disconnected
+  PlaneGeometry highway strips with one continuous curved BufferGeometry ribbon
+  and raised shoulders — zero seams and zero z-fighting.
+- DOOR DETAILS, MODERN KERALA VILLAS & UNOBSTRUCTED RACE CIRCUIT
+  (car.js, suv-jeep.js, buses/ksrtc-ordinary.js, kerala-villa-modern.js,
+  sports-track.js, race-opponents-ai.js): Added door seams, chrome pull handles
+  & lock keyholes; added contemporary flat-roof Kerala villas with cantilevered
+  balconies, glass railings, teak louvers, pillar lights & sliding gates;
+  widened Race Circuit entrance to 18m with gravel runoff aprons, infield pit
+  garage, skipped right-side corridor trees/poles/walls/footpaths on circuit
+  chunks, and expanded AI GT racers to 6 cars (KL-00-R01..R06).
+
+--------------------------------------------------------------------------------
+CHANGELOG — v1.4.0 (Part 5: Terrain Grounding, Sculpted Vehicles, Roads & Maps)
+--------------------------------------------------------------------------------
+- UNIFIED TERRAIN ELEVATION & 4-WHEEL GROUNDING (js/core/terrain-height.js):
+  Pure-math getSurfaceHeightAt(x, z, refY) + sampleChassisPose(state, dt) keeps
+  player AND all AI NPC tires cleanly ON TOP of hills, mounds, rounded cosine
+  speed breakers, canal culverts, and driveable Overbridges/Flyovers (with real
+  sloped entry/exit ramps vs underpass below) with zero clipping and level camera.
+- MOBILE TOUCH GUARD (js/core/touch-guard.js + css/base-layout.css): Globally
+  disables iOS/Android text selection, magnifying loupe, callouts, and tap
+  highlights during sustained button/pedal/wheel holds.
+- SCULPTED VEHICLE OVERHAUL (car.js, helicopter.js, auto-rickshaw.js, truck.js,
+  buses/ksrtc-ordinary.js shared builder for all 11 buses, new houseboat.js):
+  Beveled ExtrudeGeometry shells, LatheGeometry teardrop helicopter fuselage with
+  bubble canopy, landing skids, circular tail shroud & 4-blade rotor hub, LED
+  DRLs, wheel arches, wing mirrors, Kettuvallam woven bamboo houseboat, solid
+  glossy BLACK tinted windows & safe fictional IND | KL-00-* plates.
+- CONNECTED 360° ROADS, HOUSES, WATERWAYS & PADDIES (kerala-house.js,
+  kerala-waterways.js, paddy-fields.js, procedural-loader.js, sports-track.js):
+  Interconnected village & pocket roads grid across all 2D chunks, textured
+  paddy fields with bunds, irrigation canals with concrete culvert bridges,
+  traditional Kerala houses with compound walls, gate pillars, circular wells,
+  clay-tile roofs, rooftop tanks & driveways, plus connected loop Race Circuit.
+- AI RACING OPPONENTS (js/traffic/race-opponents-ai.js): Automatically spawns
+  5 GT racing cars (KL-00-R01..R05) when entering the Sports Circuit with live
+  Lap & Position readout in Phone Trip / Race app.
+- VERIFIED FLAGS + REAL VERTEX CLOTH WAVE (flag-wave.js, flag-india-verified.js,
+  flag-india-giant.js, flag-stand.js): Replaced static rocking with continuous
+  mast-anchored sine-wave vertex cloth animation. Omitted unverified party/org
+  emblem flags from active spawns rather than guessing inaccurate symbols.
+- PHONE ICONS, COLLAPSIBLE SETTINGS & ENHANCED MAP (index.html, phone-frame.css,
+  settings.js, map-app.js, minimap-circle.js, full-map.js): Icons on all dock
+  buttons (Call, Msgs, Map, Set), universal Back (◁) / Close (✕), collapsed
+  Settings accordions with Proximity Sensor Beep ON/OFF, renamed "World Map"
+  to "Map", and rendered village/pocket roads, canals, race circuit & houses.
 
 --------------------------------------------------------------------------------
 CHANGELOG — v1.3.0 (360° World, Transparent HUD, Controllers, Aircraft & Android Nav)

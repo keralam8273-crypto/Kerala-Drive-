@@ -27,7 +27,7 @@ export function renderGarageApp(container, ctx) {
       <select id="gar-tire">${TIRE_TYPES.map((t) => `<option value="${t.id}" ${mods.tire === t.id ? 'selected' : ''}>${t.label}</option>`).join('')}</select>
     </div>
     <div class="phone-field">
-      <label><span>Suspension Height</span><span>${mods.suspension.toFixed(2)}m</span></label>
+      <label><span>Suspension Height</span><span id="gar-susp-val">${mods.suspension.toFixed(2)}m</span></label>
       <input id="gar-susp" type="range" min="-0.15" max="0.4" step="0.05" value="${mods.suspension}" />
     </div>
     <div class="phone-field">
@@ -51,11 +51,11 @@ export function renderGarageApp(container, ctx) {
       <select id="gar-horn">${HORN_PRESETS.map((h) => `<option value="${h.id}" ${mods.horn === h.id ? 'selected' : ''}>${h.label}</option>`).join('')}</select>
     </div>
     <div class="phone-field">
-      <label><span>Top Speed Tuning</span><span>${Math.round(mods.speedMult * 100)}%</span></label>
+      <label><span>Top Speed Tuning</span><span id="gar-spd-val">${Math.round(mods.speedMult * 100)}%</span></label>
       <input id="gar-spd" type="range" min="0.8" max="1.5" step="0.05" value="${mods.speedMult}" />
     </div>
     <div class="phone-field">
-      <label><span>Brake Strength</span><span>${Math.round(mods.brakeMult * 100)}%</span></label>
+      <label><span>Brake Strength</span><span id="gar-brk-val">${Math.round(mods.brakeMult * 100)}%</span></label>
       <input id="gar-brk" type="range" min="0.8" max="1.6" step="0.05" value="${mods.brakeMult}" />
     </div>
   `;
@@ -78,12 +78,27 @@ export function renderGarageApp(container, ctx) {
   container.querySelector('#gar-plate').addEventListener('change', (e) => { mods.plate = e.target.value; applyAllMods(); });
   container.querySelector('#gar-rim').addEventListener('change', (e) => { mods.rim = e.target.value; applyAllMods(); });
   container.querySelector('#gar-tire').addEventListener('change', (e) => { mods.tire = e.target.value; applyAllMods(); });
-  container.querySelector('#gar-susp').addEventListener('input', (e) => { mods.suspension = Number(e.target.value); applyAllMods(); });
+  const suspVal = container.querySelector('#gar-susp-val');
+  const spdVal = container.querySelector('#gar-spd-val');
+  const brkVal = container.querySelector('#gar-brk-val');
+  container.querySelector('#gar-susp').addEventListener('input', (e) => {
+    mods.suspension = Number(e.target.value);
+    if (suspVal) suspVal.textContent = `${mods.suspension.toFixed(2)}m`;
+    applyAllMods();
+  });
   container.querySelector('#gar-acc').addEventListener('change', (e) => { mods.accessory = e.target.value; applyAllMods(); });
   container.querySelector('#gar-hl').addEventListener('change', (e) => { mods.headlight = e.target.value; applyAllMods(); });
   container.querySelector('#gar-ug').addEventListener('change', (e) => { mods.underglow = e.target.value; applyAllMods(); });
   container.querySelector('#gar-dash').addEventListener('change', (e) => { mods.dashboard = e.target.value; applyAllMods(); });
   container.querySelector('#gar-horn').addEventListener('change', (e) => { mods.horn = e.target.value; applyAllMods(); });
-  container.querySelector('#gar-spd').addEventListener('input', (e) => { mods.speedMult = Number(e.target.value); applyAllMods(); });
-  container.querySelector('#gar-brk').addEventListener('input', (e) => { mods.brakeMult = Number(e.target.value); applyAllMods(); });
+  container.querySelector('#gar-spd').addEventListener('input', (e) => {
+    mods.speedMult = Number(e.target.value);
+    if (spdVal) spdVal.textContent = `${Math.round(mods.speedMult * 100)}%`;
+    applyAllMods();
+  });
+  container.querySelector('#gar-brk').addEventListener('input', (e) => {
+    mods.brakeMult = Number(e.target.value);
+    if (brkVal) brkVal.textContent = `${Math.round(mods.brakeMult * 100)}%`;
+    applyAllMods();
+  });
 }

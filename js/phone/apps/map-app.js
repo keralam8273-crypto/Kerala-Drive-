@@ -24,7 +24,7 @@ export function renderMapApp(container, ctx) {
       <button id="map-clear-route" class="phone-action-btn" type="button" style="background:#475569;color:#fff;">Clear Route</button>
     </div>
 
-    <button id="map-app-open" class="phone-action-btn" style="width:100%;padding:9px;margin-bottom:8px;" type="button">Open Full World Map</button>
+    <button id="map-app-open" class="phone-action-btn" style="width:100%;padding:9px;margin-bottom:8px;" type="button">Open Map</button>
     <button id="map-add-pin" class="phone-action-btn" style="width:100%;padding:8px;margin-bottom:10px;background:#0ea5a4;color:#fff;" type="button">Bookmark Current Spot</button>
     <div id="map-pins-list"></div>
   `;

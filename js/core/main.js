@@ -18,8 +18,26 @@ import { createBoatShipController } from './controllers/ctrl-boat-ship.js';
 import { createAirplaneController, stepAirplanePhysics } from './controllers/ctrl-airplane.js';
 import { createHelicopterController, stepHelicopterPhysics } from './controllers/ctrl-helicopter.js';
 import { createChunkPool } from './chunk-pool.js';
-import { createRoadTexture } from './procedural-loader.js';
+import { createRoadTexture, createVillageRoadTexture, createPocketRoadTexture } from './procedural-loader.js';
 import { createWorldTransitions } from './world-transitions.js';
+import { installTouchGuard } from './touch-guard.js';
+import {
+  clearTerrainZones,
+  registerOverbridgeZone,
+  registerSpeedBreakerZone,
+  registerHillMoundZone,
+  registerCulvertZone,
+  sampleChassisPose,
+} from './terrain-height.js';
+import { updateWaveFlags } from '../roads/props/flag-wave.js';
+import { buildRoadRibbonMesh } from '../roads/road-ribbon-mesh.js';
+import { buildPaddyFieldPlot } from '../biomes/paddy-fields.js';
+import { buildCanalSegment } from '../biomes/kerala-waterways.js';
+import { buildKeralaHouse } from '../buildings/kerala-house.js';
+import { buildModernKeralaVilla } from '../buildings/kerala-villa-modern.js';
+import { createRaceOpponentsAI } from '../traffic/race-opponents-ai.js';
+import { createGearShifter } from './controllers/gear-shifter.js';
+import { createExtraControlsDrawer } from './controllers/extra-controls-drawer.js';
 
 // Smart Collision-Risk-Only Sensors
 import { checkFrontProximity } from '../sensors/proximity-front.js';
@@ -76,6 +94,7 @@ import * as vScooter from '../vehicles/electric-scooter.js';
 import * as vShip from '../vehicles/ship.js';
 import * as vSpeedboat from '../vehicles/speedboat.js';
 import * as vRoro from '../vehicles/roro-ferry.js';
+import * as vHouseboat from '../vehicles/houseboat.js';
 import * as vPropPlane from '../vehicles/airplane-prop.js';
 import * as vJetPlane from '../vehicles/airplane-jet.js';
 import * as vHeli from '../vehicles/helicopter.js';
@@ -159,17 +178,8 @@ import { buildBarricade } from '../roads/props/barricade.js';
 import { buildFlagStand } from '../roads/props/flag-stand.js';
 import { buildNoticeBoard } from '../roads/props/notice-board.js';
 
-import { buildFlagMesh as fSamastha } from '../roads/props/flags/flag-samastha.js';
-import { buildFlagMesh as fSkssf } from '../roads/props/flags/flag-skssf.js';
-import { buildFlagMesh as fSksbv } from '../roads/props/flags/flag-sksbv.js';
-import { buildFlagMesh as fSys } from '../roads/props/flags/flag-sys.js';
-import { buildFlagMesh as fCpim } from '../roads/props/flags/flag-cpim.js';
-import { buildFlagMesh as fInc } from '../roads/props/flags/flag-inc.js';
-import { buildFlagMesh as fIuml } from '../roads/props/flags/flag-iuml.js';
-import { buildFlagMesh as fBjp } from '../roads/props/flags/flag-bjp.js';
-import { buildFlagMesh as fCpi } from '../roads/props/flags/flag-cpi.js';
-import { buildFlagMesh as fDyfi } from '../roads/props/flags/flag-dyfi.js';
-import { buildFlagMesh as fYc } from '../roads/props/flags/flag-youth-congress.js';
+// Only verified accurate official flags (unverified political/org emblems omitted rather than guessed)
+import { buildFlagMesh as buildVerifiedIndiaFlag } from '../roads/props/flags/flag-india-verified.js';
 
 // Buildings
 import { buildShop2Floor } from '../buildings/shop-2floor.js';
@@ -245,7 +255,7 @@ const VEHICLE_MODULES = [
   vCar, vSuv, vAuto, vTruck, vAmbulance, vPolice, vTractor, vRoller, vVanity, vScooter,
   bOrd, bTown, bFP, bLSFP, bSF, bSE, bMinnal, bSwift, bGrama, bBypass, bDouble,
   tReg, tCargo, tMetro, tVBBlue, tVBSaffron,
-  vShip, vSpeedboat, vRoro,
+  vShip, vSpeedboat, vRoro, vHouseboat,
   vPropPlane, vJetPlane, vHeli,
 ];
 
@@ -258,9 +268,7 @@ const ROAD_PRESETS = [
   rSH1, rSH8, rSH11, rSH16, rNH66, rNH544, rNH85, rNH744, rNH766, rNH183, rNH966,
 ];
 
-const FLAG_BUILDERS = [
-  fSamastha, fSkssf, fSksbv, fSys, fCpim, fInc, fIuml, fBjp, fCpi, fDyfi, fYc,
-];
+const FLAG_BUILDERS = [buildVerifiedIndiaFlag];
 
 const BUILDING_BUILDERS = {
   'shop-2floor': buildShop2Floor,
@@ -442,10 +450,12 @@ function createTree(type, seed = 0) {
 
 // ---------- BOOTSTRAP ----------
 const rootMount = document.getElementById('game-root');
+const safeMode = new URLSearchParams(window.location.search).get('safemode') === '1';
 
-const engineCtx = createRenderer(rootMount);
+const engineCtx = createRenderer(rootMount, { safeMode });
 const { scene, renderer, camera, isSoftwareGl, afterDraw } = engineCtx;
 const lighting = createLighting(scene);
+if (safeMode && lighting.keyLight) lighting.keyLight.castShadow = false;
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
 // Weather & Audio
@@ -483,8 +493,24 @@ let routeArrivedNotified = false;
 let activeCall = null;
 let arrivedVehicleMod = null;
 let messages = [];
-let trafficDensity = 'moderate';
+let trafficDensity = safeMode ? 'off' : 'moderate';
 let trainTrackIdx = 0;
+let sensorBeepEnabled = true;
+let masterSoundEnabled = true;
+let wheelSize = 'large';
+const WHEEL_SIZES = { small: '132px', medium: '164px', large: '184px', xl: '216px' };
+function applyWheelSize(sz) {
+  wheelSize = WHEEL_SIZES[sz] ? sz : 'large';
+  document.documentElement.style.setProperty('--wheel-size', WHEEL_SIZES[wheelSize]);
+}
+applyWheelSize(wheelSize);
+let gearShifter = null;
+let extraDrawer = null;
+let chunksDirty = true;
+let cachedEntries = [];
+
+// Global mobile touch-callout & text-selection guard
+installTouchGuard(document);
 
 // Scratch arrays reused across frames to avoid GC stalls
 const signalZonesScratch = [];
@@ -492,6 +518,11 @@ const landmarksScratch = [];
 const roadMatsScratch = [];
 const combinedObsScratch = [];
 const pondsScratch = [];
+const buildingsScratch = [];
+const roadsScratch = [];
+const circuitsScratch = [];
+const allFlagsScratch = [];
+const mapExtraScratch = { roads: roadsScratch, buildings: buildingsScratch, circuits: circuitsScratch };
 
 // Safe fictional simulation plate default (NO real RTO registration numbers)
 const mods = {
@@ -583,10 +614,11 @@ function updateArticulatedTrain(train, playerZ, dt) {
 const trainA = prepareArticulatedTrain(tVBBlue, -40, 0, 29);
 const trainB = prepareArticulatedTrain(tVBSaffron, 240, 1, -24);
 
-// Smart AI NPC Traffic & Coastal Ship Traffic
+// Smart AI NPC Traffic, Coastal Ship Traffic & Sports Circuit AI Racers
 const trafficSpawner = createTrafficSpawner(scene, trafficDensity);
 trafficSpawner.setDrivingSide(drivingSide);
 const shipTraffic = createShipTraffic(scene);
+const raceOpponents = createRaceOpponentsAI(scene);
 
 // True 360° 2D Radial Chunk Pool
 const CHUNK_SIZE = 120;
@@ -629,10 +661,13 @@ function mountControllerForVehicle(spec) {
 
 function syncControlVisibility() {
   const inPlaying = stateManager ? stateManager.isPlaying() : false;
+  const isSpecial = !!(vehicleState.spec.isAir || vehicleState.spec.isBoat || vehicleState.spec.isTrain);
   const hideForKb = controlMode === 'keyboard' && !vehicleState.spec.isAir;
   applyKeyboardOnlyMode(hideForKb || !inPlaying, controlsLayerEl);
   controlsLayerEl?.classList.toggle('steer-right', steerSide === 'right');
   activeController?.setSteerMode?.(controlMode);
+  gearShifter?.el?.classList.toggle('hidden', !inPlaying || isSpecial);
+  extraDrawer?.el?.classList.toggle('hidden', !inPlaying || isSpecial);
 }
 
 async function applyControlMode(mode) {
@@ -711,6 +746,8 @@ function spawnVehicleByMod(mod, keepPosition = true) {
     applyPlateMod(vehicleMesh, mod.SPEC.number || mods.plate);
   }
   mountControllerForVehicle(mod.SPEC);
+  vehicleState.gear = 'D';
+  gearShifter?.setGear('D');
   const wv = document.getElementById('widget-vehicle');
   if (wv) wv.textContent = mod.SPEC.name.split(' ')[0];
 }
@@ -723,6 +760,23 @@ function spawnVehicleById(id) {
 // ---------- 2D OPEN-WORLD CHUNK BUILDERS (ZERO VOID IN 360°) ----------
 let sharedStreetPoleGeo = null;
 let sharedStreetPoleMat = null;
+let sharedVillageMat = null;
+let sharedPocketMat = null;
+const sharedGroundMatCache = new Map();
+
+function getCachedGroundMat(colorHex, isSea = false) {
+  const key = `${isSea ? 'sea' : 'land'}:${colorHex}`;
+  let mat = sharedGroundMatCache.get(key);
+  if (!mat) {
+    mat = new THREE.MeshStandardMaterial({
+      color: isSea ? 0x0c4a6e : colorHex,
+      roughness: isSea ? 0.18 : 0.94,
+      metalness: isSea ? 0.45 : 0.02,
+    });
+    sharedGroundMatCache.set(key, mat);
+  }
+  return mat;
+}
 
 function buildOffRoadChunk(ix, iz) {
   ensureTreeAssets();
@@ -733,46 +787,98 @@ function buildOffRoadChunk(ix, iz) {
   const group = new THREE.Group();
   const obstacles = [];
   const ponds = [];
+  const buildings = [];
+  const roads = [];
+  const terrainZones = { bridges: [], speedBreakers: [], hills: [], culverts: [] };
   const seed = ix * 73856093 ^ iz * 19349663;
   const hash = (n) => Math.abs(Math.sin((seed + n) * 0.00173) * 43758.5453) % 1;
 
   // Sea water plane on far western side for coastal biomes
   const isWesternSea = currentBiome.coastalWeight > 0.35 && ix <= -1;
-  const groundMat = new THREE.MeshStandardMaterial({
-    color: isWesternSea ? 0x0c4a6e : currentBiome.groundColor,
-    roughness: isWesternSea ? 0.18 : 0.94,
-    metalness: isWesternSea ? 0.45 : 0.02,
-  });
+  const groundMat = getCachedGroundMat(currentBiome.groundColor, isWesternSea);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(len + 1.5, len + 1.5), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(xCenter, isWesternSea ? -0.15 : -0.03, zMid);
   ground.receiveShadow = true;
+  ground.userData.sharedMat = true;
   group.add(ground);
 
   if (isWesternSea) {
-    return { group, obstacles, roadMats: [], flags: [], lamps: [], signalZones: [], landmark: null, crossingZ: null, ponds, zStart };
+    return { group, obstacles, roadMats: [], flags: [], lamps: [], signalZones: [], landmark: null, crossingZ: null, ponds, buildings, roads, terrainZones, zStart };
   }
 
-  // Rolling Kerala hillock / paddy berm
-  if (hash(11) > 0.45) {
+  // Rolling Kerala hillock / terrain mound (exact height registered so vehicles climb ON TOP!)
+  if (hash(11) > 0.56) {
+    const mx = xCenter + (hash(13) - 0.5) * 32;
+    const mz = zMid + (hash(17) - 0.5) * 32;
     const mound = tagShared(new THREE.Mesh(sharedMoundGeo, sharedMoundMat));
-    mound.position.set(xCenter + (hash(13) - 0.5) * 40, -1.2, zMid + (hash(17) - 0.5) * 40);
+    mound.position.set(mx, -1.2, mz);
     group.add(mound);
+    // Exact visible peak = 22 * 0.26 - 1.2 = 4.52m
+    terrainZones.hills.push({ x: mx, z: mz, rx: 35.2, rz: 26.4, peakY: 4.52 });
   }
 
-  // Rural dirt track crossing east-west when adjacent to junctions
-  if (Math.abs(iz) % 3 === 1 && Math.abs(ix) <= 2) {
-    const dirt = new THREE.Mesh(new THREE.PlaneGeometry(len + 1, 6.2), sharedDirtMat);
-    dirt.rotation.x = -Math.PI / 2;
-    dirt.position.set(xCenter, 0.015, zMid);
-    dirt.userData.sharedMat = true;
-    group.add(dirt);
+  // Connected 360° Village & Pocket Roads Grid (cached shared materials — zero per-chunk allocation stalls!)
+  if (!sharedVillageMat) {
+    sharedVillageMat = new THREE.MeshStandardMaterial({ map: createVillageRoadTexture(), roughness: 0.86 });
+  }
+  if (!sharedPocketMat) {
+    sharedPocketMat = new THREE.MeshStandardMaterial({ map: createPocketRoadTexture(), roughness: 0.92 });
+  }
+  const villageMat = sharedVillageMat;
+  const pocketMat = sharedPocketMat;
+  const hasEWVillage = Math.abs(iz) % 2 === 1;
+  const hasNSVillage = Math.abs(ix) % 2 === 1;
+
+  if (hasEWVillage) {
+    const vEW = new THREE.Mesh(new THREE.PlaneGeometry(len + 1.2, 6.8), villageMat);
+    vEW.rotation.x = -Math.PI / 2;
+    vEW.position.set(xCenter, 0.016, zMid);
+    vEW.receiveShadow = true;
+    vEW.userData.sharedMat = true;
+    group.add(vEW);
+    roads.push({ x1: xCenter - len / 2, z1: zMid, x2: xCenter + len / 2, z2: zMid, kind: 'village' });
+  } else {
+    // Narrow rural pocket road (പോക്കറ്റ് റോഡ്)
+    const pEW = new THREE.Mesh(new THREE.PlaneGeometry(len + 1.2, 4.2), pocketMat);
+    pEW.rotation.x = -Math.PI / 2;
+    pEW.position.set(xCenter, 0.014, zMid);
+    pEW.receiveShadow = true;
+    pEW.userData.sharedMat = true;
+    group.add(pEW);
+    roads.push({ x1: xCenter - len / 2, z1: zMid, x2: xCenter + len / 2, z2: zMid, kind: 'pocket' });
   }
 
-  // Occasional village pond / backwater pocket (triggers real Water-to-Boat transition!)
-  if (hash(23) > 0.72 && Math.abs(ix) >= 1) {
-    const px = xCenter + (hash(29) - 0.5) * 34;
-    const pz = zMid + (hash(31) - 0.5) * 34;
+  if (hasNSVillage) {
+    const vNS = new THREE.Mesh(new THREE.PlaneGeometry(6.2, len + 1.2), villageMat);
+    vNS.rotation.x = -Math.PI / 2;
+    vNS.position.set(xCenter, 0.017, zMid);
+    vNS.receiveShadow = true;
+    vNS.userData.sharedMat = true;
+    group.add(vNS);
+    roads.push({ x1: xCenter, z1: zStart, x2: xCenter, z2: zStart + len, kind: 'village' });
+  }
+
+  // Kerala Paddy Fields (പാടങ്ങൾ) with raised bund ridges
+  if (hash(19) > 0.42 && !hasNSVillage) {
+    const px = xCenter + (hash(21) > 0.5 ? 24 : -24);
+    const pz = zMid + (hash(22) > 0.5 ? 26 : -26);
+    group.add(buildPaddyFieldPlot(px, pz, 40, 34));
+  }
+
+  // Irrigation Canal (കനാൽ) with concrete culvert bridge where roads cross
+  if (Math.abs(iz) % 3 === 2 && currentBiome.coastalWeight < 0.85) {
+    const cz = zStart + 24;
+    const canal = buildCanalSegment(xCenter, cz, len, 6.8, hasNSVillage ? xCenter : null);
+    group.add(canal.group);
+    if (canal.culvertZone) terrainZones.culverts.push(canal.culvertZone);
+    roads.push({ x1: xCenter - len / 2, z1: cz, x2: xCenter + len / 2, z2: cz, kind: 'canal' });
+  }
+
+  // Occasional village pond / backwater pocket (triggers Water-to-Boat transition!)
+  if (hash(23) > 0.78 && Math.abs(ix) >= 1) {
+    const px = xCenter + (hash(29) - 0.5) * 32;
+    const pz = zMid + (hash(31) - 0.5) * 32;
     const pond = tagShared(new THREE.Mesh(sharedPondGeo, sharedPondMat));
     pond.rotation.x = -Math.PI / 2;
     pond.position.set(px, 0.02, pz);
@@ -780,29 +886,41 @@ function buildOffRoadChunk(ix, iz) {
     ponds.push({ x: px, z: pz, r: 13 });
   }
 
-  // Traditional Kerala Nalukettu village house tucked in the greenery
-  if (hash(41) > 0.62) {
-    const hx = xCenter + (hash(43) - 0.5) * 52;
-    const hz = zMid + (hash(47) - 0.5) * 52;
-    const house = buildNalukettu(Math.abs(ix * 7 + iz));
+  // Diverse Traditional & Contemporary Modern Kerala Homes (compound wall, gate, clay-tile/flat roof & connected driveway)
+  if (hash(41) > 0.42) {
+    const hx = xCenter + (hash(43) > 0.5 ? 22 : -22);
+    const hz = zMid - 22;
+    const house = hash(47) > 0.48
+      ? buildModernKeralaVilla(Math.abs(ix * 7 + iz), { driveLen: 13 })
+      : buildKeralaHouse(Math.abs(ix * 7 + iz), { driveLen: 13 });
     house.position.set(hx, 0, hz);
-    house.rotation.y = hash(53) * Math.PI * 2;
+    house.rotation.y = 0; // Driveway faces south (+Z) straight into E-W road at zMid!
     group.add(house);
-    obstacles.push({ x: hx, z: hz, r: 8.5 });
+    obstacles.push({ x: hx, z: hz, r: house.userData?.radius || 10.0 });
+    buildings.push({ x: hx, z: hz, kind: 'house' });
+  } else if (hash(49) > 0.55) {
+    const hx = xCenter + (hash(51) > 0.5 ? -24 : 24);
+    const hz = zMid + 24;
+    const house = buildNalukettu(Math.abs(ix * 5 + iz));
+    house.position.set(hx, 0, hz);
+    group.add(house);
+    obstacles.push({ x: hx, z: hz, r: 9.0 });
+    buildings.push({ x: hx, z: hz, kind: 'house' });
   }
 
-  // Scattered coconut palms & tropical canopy trees (shared geometry = ultra low lag)
+  // Coconut palms & tropical canopy trees — ALL registered in obstacles for proximity sensors & Auto-Drive
   const treeType = currentBiome.treeType === 'none' ? 'palm' : currentBiome.treeType;
-  for (let i = 0; i < 8; i++) {
-    const tx = xCenter + (hash(60 + i * 3) - 0.5) * (len - 14);
-    const tz = zStart + 10 + hash(70 + i * 5) * (len - 20);
+  for (let i = 0; i < 9; i++) {
+    const tx = xCenter + (hash(60 + i * 3) - 0.5) * (len - 12);
+    const tz = zStart + 8 + hash(70 + i * 5) * (len - 16);
+    if (Math.abs(tz - zMid) < 6.5 || (hasNSVillage && Math.abs(tx - xCenter) < 6.5)) continue;
     const t = createTree(i % 3 === 0 ? 'canopy' : treeType, seed + i * 11);
     t.position.set(tx, 0, tz);
     group.add(t);
-    obstacles.push({ x: tx, z: tz, r: 0.7 });
+    obstacles.push({ x: tx, z: tz, r: 0.9 });
   }
 
-  return { group, obstacles, roadMats: [], flags: [], lamps: [], signalZones: [], landmark: null, crossingZ: null, ponds, zStart };
+  return { group, obstacles, roadMats: [], flags: [], lamps: [], signalZones: [], landmark: null, crossingZ: null, ponds, buildings, roads, terrainZones, zStart };
 }
 
 function buildCorridorChunk(iz) {
@@ -818,21 +936,22 @@ function buildCorridorChunk(iz) {
   const lamps = [];
   const signalZones = [];
   const ponds = [];
+  const buildings = [];
+  const roads = [];
+  const terrainZones = { bridges: [], speedBreakers: [], hills: [], culverts: [] };
   let landmark = null;
   let crossingZ = null;
   let sportsGateZ = null;
   let sportsTrackX = null;
+  let circuitMeta = null;
 
   // Seamless base ground covering corridor tile width (matches adjacent 2D off-road chunks)
-  const groundMat = new THREE.MeshStandardMaterial({
-    color: currentBiome.groundColor,
-    roughness: 0.94,
-    metalness: 0.02,
-  });
+  const groundMat = getCachedGroundMat(currentBiome.groundColor, false);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(len + 1.5, len + 1.5), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(0, -0.025, zMid);
   ground.receiveShadow = true;
+  ground.userData.sharedMat = true;
   group.add(ground);
 
   // Wider Textured Charcoal Asphalt Road Ribbon with Crisp White Dashed Dividers
@@ -850,24 +969,16 @@ function buildCorridorChunk(iz) {
   });
   roadMats.push(roadMat);
 
-  const segs = 12;
-  const segLen = len / segs;
-  for (let s = 0; s < segs; s++) {
-    const sz = zStart + (s + 0.5) * segLen;
-    const rx = getRoadCenterX(sz);
-    const rAng = getRoadHeading(sz);
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(currentRoadPreset.width, segLen + 0.45), roadMat);
-    strip.rotation.x = -Math.PI / 2;
-    strip.rotation.z = -rAng;
-    strip.position.set(rx, 0.02, sz);
-    strip.receiveShadow = true;
-    group.add(strip);
-  }
+  // Seamless Continuous Curved Ribbon Road Mesh with raised shoulders (ZERO seams, ZERO z-fighting!)
+  group.add(buildRoadRibbonMesh(zStart, len, currentRoadPreset.width, getRoadCenterX, roadMat, safeMode ? 12 : 24));
 
   // Multi-Track Curved Railway Corridor (swings gracefully across fields/hills)
   group.add(buildMultiTrackChunk(zStart, len, getRoadCenterX, 2));
 
-  // Footpaths / Sidewalks
+  // Determine Sports Circuit chunk early so right-side entrance stays 100% open & unobstructed
+  const isSportsChunk = sportsModeActive || (iz > 0 && iz % 6 === 4);
+
+  // Footpaths / Sidewalks (skip right side on Sports Circuit chunks)
   const isJunctionChunk = iz > 0 && (iz % 5 === 1 || iz % 5 === 3);
   const isLandmarkChunk = iz >= 1 && iz % 3 === 0;
   const showFootpath =
@@ -879,7 +990,7 @@ function buildCorridorChunk(iz) {
     group.add(
       buildFootpath(cx, zStart, len, halfW, {
         left: currentBiome.coastalWeight < 0.5,
-        right: true,
+        right: !isSportsChunk,
         withRailing: isJunctionChunk || isLandmarkChunk,
       })
     );
@@ -888,7 +999,7 @@ function buildCorridorChunk(iz) {
   // Biome-specific scenery
   currentBiome.populate(group, zStart, len, cx, halfW);
 
-  // Roadside lush trees
+  // Roadside lush trees (skip right side on Sports Circuit chunks so entrance is clear!)
   if (currentBiome.treeType !== 'none') {
     for (let i = 0; i < 6; i++) {
       const tz = zStart + 10 + i * 19;
@@ -900,15 +1011,17 @@ function buildCorridorChunk(iz) {
         group.add(tL);
         obstacles.push({ x: lx, z: tz, r: 0.65 });
       }
-      const tR = createTree(currentBiome.treeType, iz * 23 + i * 5 + 1);
-      const rxt = rx + halfW + 8.8 + ((i + 1) % 3) * 4;
-      tR.position.set(rxt, 0, tz);
-      group.add(tR);
-      obstacles.push({ x: rxt, z: tz, r: 0.65 });
+      if (!isSportsChunk) {
+        const tR = createTree(currentBiome.treeType, iz * 23 + i * 5 + 1);
+        const rxt = rx + halfW + 8.8 + ((i + 1) % 3) * 4;
+        tR.position.set(rxt, 0, tz);
+        group.add(tR);
+        obstacles.push({ x: rxt, z: tz, r: 0.65 });
+      }
     }
   }
 
-  // Automatic Street Lights
+  // Automatic Street Lights (skip right side on Sports Circuit chunks)
   if (!sharedStreetPoleGeo) {
     sharedStreetPoleGeo = new THREE.CylinderGeometry(0.1, 0.14, 6.2, 6);
     sharedStreetPoleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
@@ -919,6 +1032,7 @@ function buildCorridorChunk(iz) {
     const rx = getRoadCenterX(zPos);
     const side = (lz / 42) % 2 === 0 ? 1 : -1;
     if (side === -1 && currentBiome.coastalWeight > 0.6) continue;
+    if (side === 1 && isSportsChunk) continue;
     const pole = tagShared(new THREE.Mesh(sharedStreetPoleGeo, sharedStreetPoleMat));
     pole.position.set(rx + side * (halfW + footOffset), 3.1, zPos);
     const lamp = new THREE.Mesh(
@@ -932,24 +1046,32 @@ function buildCorridorChunk(iz) {
     obstacles.push({ x: rx + side * (halfW + footOffset), z: zPos, r: 0.4 });
   }
 
-  // Road Props
+  // Road Props (skip right-side rails/walls/flags/notices on Sports Circuit chunks)
   if (currentRoadPreset.type === 'NH') {
-    group.add(buildGuardRail(cx + halfW + (showFootpath ? 2.8 : 0.8), zMid, 36));
+    if (!isSportsChunk) {
+      group.add(buildGuardRail(cx + halfW + (showFootpath ? 2.8 : 0.8), zMid, 36));
+    }
     if (currentBiome.coastalWeight < 0.4) {
       group.add(buildGuardRail(cx - halfW - (showFootpath ? 2.8 : 0.8), zMid, 36));
     }
   } else {
-    group.add(buildCompoundWall(cx + halfW + 5.8, zStart + 24, 24));
+    if (!isSportsChunk) {
+      group.add(buildCompoundWall(cx + halfW + 5.8, zStart + 24, 24));
+    }
     if (currentBiome.coastalWeight < 0.4) {
       group.add(buildFence(cx - halfW - 5.8, zStart + 80, 22));
     }
   }
 
   const kmLabel = Math.max(1, Math.abs(Math.floor(zStart / len)) + 1);
-  group.add(buildMilestone(cx + halfW + (showFootpath ? 2.8 : 1.7), zStart + 8, currentRoadPreset, kmLabel));
+  if (!isSportsChunk) {
+    group.add(buildMilestone(cx + halfW + (showFootpath ? 2.8 : 1.7), zStart + 8, currentRoadPreset, kmLabel));
+  }
 
   if (currentRoadPreset.type === 'SH' && Math.abs(iz) % 3 === 1) {
-    group.add(buildSpeedBreaker(cx, zStart + 42, currentRoadPreset.width));
+    const sb = buildSpeedBreaker(cx, zStart + 42, currentRoadPreset.width);
+    if (sb.userData?.speedBreakerZone) terrainZones.speedBreakers.push(sb.userData.speedBreakerZone);
+    group.add(sb);
   }
   if (Math.abs(iz) % 5 === 3) {
     const bx = cx - halfW + 1.4;
@@ -960,7 +1082,7 @@ function buildCorridorChunk(iz) {
     group.add(buildWelcomeArch(cx, zStart + 22, currentRoadPreset.width, currentBiome.shortName.toUpperCase(), 'സ്വാഗതം · KERALA ROADS'));
   }
 
-  if (Math.abs(iz) % 2 === 0 && currentBiome.coastalWeight < 0.9) {
+  if (!isSportsChunk && Math.abs(iz) % 2 === 0 && currentBiome.coastalWeight < 0.9) {
     const flagBuilder = FLAG_BUILDERS[Math.abs(iz) % FLAG_BUILDERS.length];
     const stand = buildFlagStand(cx + halfW + 3.4, zStart + 92, flagBuilder);
     stand.traverse((o) => { if (o.userData?.waveFlag) flags.push(o); });
@@ -980,7 +1102,9 @@ function buildCorridorChunk(iz) {
     group.add(buildTollBooth(cx, zMid, halfW));
     signalZones.push({ type: 'toll', z: zMid, phaseOffset: 0 });
   } else if (iz > 0 && iz % 10 === 5) {
-    group.add(buildOverbridge(cx, zMid, halfW));
+    const ob = buildOverbridge(cx, zMid, halfW);
+    if (ob.userData?.bridgeZone) terrainZones.bridges.push(ob.userData.bridgeZone);
+    group.add(ob);
   } else if (iz > 0 && iz % 11 === 6) {
     group.add(buildUnderpass(cx, zMid, halfW));
   } else if (iz > 0 && iz % 12 === 7 && currentBiome.id === 'hill-station') {
@@ -1004,20 +1128,26 @@ function buildCorridorChunk(iz) {
     group.add(buildDirtTrack(cx, zStart + 36, halfW));
   }
 
-  if (sportsModeActive || (iz > 0 && iz % 6 === 4)) {
+  if (isSportsChunk) {
     const sp = buildSportsTrackDetour(cx, zStart, len, halfW);
     sportsGateZ = sp.gateZ;
     sportsTrackX = sp.trackX;
+    circuitMeta = sp.circuitMeta;
     group.add(sp.group);
   }
 
-  // Major Landmarks strictly spaced 360m+ apart
+  // Record crossroad connectors so minimap/Map link seamlessly to off-road grid
+  if (Math.abs(iz) % 2 === 1) {
+    roads.push({ x1: cx - len / 2, z1: zMid, x2: cx + len / 2, z2: zMid, kind: 'village' });
+  }
+
+  // Major Landmarks strictly spaced 360m+ apart (keep left side on Sports Circuit chunks)
   if (isLandmarkChunk) {
     const lmType = MAJOR_LANDMARKS[Math.floor(iz / 3) % MAJOR_LANDMARKS.length];
     const builder = BUILDING_BUILDERS[lmType];
     if (builder) {
       const lm = builder(iz);
-      const side = (iz / 3) % 2 === 0 ? 1 : -1;
+      const side = isSportsChunk ? -1 : ((iz / 3) % 2 === 0 ? 1 : -1);
       const distOut = lmType === 'airport' || lmType === 'railway-amrit-bharat' ? 38 : 23;
       const lx = cx + side * (halfW + distOut);
       const lz = zMid;
@@ -1027,8 +1157,9 @@ function buildCorridorChunk(iz) {
       group.add(lm);
       obstacles.push({ x: lx, z: lz, r: lm.userData?.radius || 10 });
       landmark = { x: lx, z: lz, type: lmType, label: lmType.replace(/-/g, ' ') };
+      buildings.push({ x: lx, z: lz, kind: 'landmark' });
     }
-  } else if (Math.abs(iz) % 2 === 1 && currentBiome.coastalWeight < 0.7) {
+  } else if (!isSportsChunk && Math.abs(iz) % 2 === 1 && currentBiome.coastalWeight < 0.7) {
     const type = currentBiome.id === 'mega-city' || currentBiome.id === 'urban-town' ? 'commercial-glass' : 'shop-2floor';
     const b = BUILDING_BUILDERS[type](Math.abs(iz));
     const bx = cx + halfW + 18;
@@ -1036,9 +1167,10 @@ function buildCorridorChunk(iz) {
     b.rotation.y = -Math.PI / 2;
     group.add(b);
     obstacles.push({ x: bx, z: zStart + 46, r: 9 });
+    buildings.push({ x: bx, z: zStart + 46, kind: 'shop' });
   }
 
-  return { group, obstacles, roadMats, flags, lamps, signalZones, landmark, crossingZ, sportsGateZ, sportsTrackX, ponds, zStart };
+  return { group, obstacles, roadMats, flags, lamps, signalZones, landmark, crossingZ, sportsGateZ, sportsTrackX, circuitMeta, ponds, buildings, roads, terrainZones, zStart };
 }
 
 function buildChunk2D(ix, iz) {
@@ -1051,18 +1183,25 @@ function stream2DChunks(px, pz) {
   const rX = 2;
   const behindZ = 1;
   const aheadZ = 2;
+  let changed = false;
   for (let ix = cIx - rX; ix <= cIx + rX; ix++) {
     for (let iz = cIz - behindZ; iz <= cIz + aheadZ; iz++) {
       if (!chunkPool.has(ix, iz)) {
         chunkPool.set(ix, iz, buildChunk2D(ix, iz));
+        changed = true;
       }
     }
   }
+  const beforePrune = chunkPool.getActiveCount();
   chunkPool.pruneOutside2D(cIx, cIz, rX, behindZ, aheadZ);
+  if (changed || chunkPool.getActiveCount() !== beforePrune) {
+    chunksDirty = true;
+  }
 }
 
 function rebuildWorldAround(z, x = 0) {
   chunkPool.clearAll();
+  chunksDirty = true;
   stream2DChunks(x, z);
   trafficSpawner.seedInitial(z, getRoadCenterX, getRoadHeading, currentRoadPreset.width / 2, currentRoadPreset.lanes);
   shipTraffic.resetAround(z, getRoadCenterX);
@@ -1104,7 +1243,7 @@ function pushMessage(from, text) {
 }
 
 function startVehicleCall(vehicleSpec) {
-  audioManager.unlock();
+  if (masterSoundEnabled) audioManager.unlock();
   activeCall = { vehicle: vehicleSpec, status: 'Calling…' };
   phone.openApp('Phone Call', (c) => renderCallApp(c, phoneAppCtx), 'call', true);
 
@@ -1122,10 +1261,11 @@ function startVehicleCall(vehicleSpec) {
     if (lbl) lbl.textContent = 'Missed Call';
     const msgText = `Thank you for calling ${vehicleSpec.name}. It is now on its way to your location.`;
     pushMessage(vehicleSpec.name, msgText);
-    notifBanner.show('Messages', msgText, () => openPhoneApp('messages'));
+    if (stateManager.isPlaying()) notifBanner.show('Messages', msgText, () => openPhoneApp('messages'));
     activeCall = null;
 
     window.setTimeout(() => {
+      if (!stateManager.isPlaying()) return;
       arrivedVehicleMod = VEHICLE_MODULES.find((m) => m.SPEC.id === vehicleSpec.id) || vCar;
       const arriveMsg = `Your ${vehicleSpec.name} has arrived nearby.`;
       pushMessage(vehicleSpec.name, arriveMsg);
@@ -1154,12 +1294,12 @@ const minimap = createCircleMinimap(
 );
 
 const PAGE2_APPS = [
+  { id: 'contacts', label: 'Fleet', icon: '🚗' },
   { id: 'map', label: 'Map', icon: '🗺️' },
   { id: 'garage', label: 'Garage', icon: '🛠️' },
-  { id: 'settings', label: 'Settings', icon: '⚙️' },
   { id: 'weather', label: 'Weather', icon: '🌧️' },
   { id: 'audio', label: 'Audio', icon: '🔊' },
-  { id: 'trip', label: 'Trip', icon: '⏱️' },
+  { id: 'trip', label: 'Trip / Race', icon: '🏁' },
   { id: 'camera', label: 'Camera', icon: '📷' },
   { id: 'recover', label: 'Recover', icon: '🪝' },
 ];
@@ -1217,6 +1357,10 @@ const phoneAppCtx = {
   getAutoDriveMode: () => autoDriveMode,
   setAutoDriveMode(mode) {
     autoDriveMode = ['off', 'scenic', 'normal', 'sports'].includes(mode) ? mode : 'off';
+    if (autoDriveMode !== 'off') {
+      vehicleState.gear = 'D';
+      gearShifter?.setGear('D');
+    }
   },
   getTrafficDensity: () => trafficDensity,
   setTrafficDensity(val) {
@@ -1224,6 +1368,27 @@ const phoneAppCtx = {
     trafficSpawner.setDensity(val);
     persistSnapshot();
   },
+  getSensorBeepEnabled: () => sensorBeepEnabled,
+  setSensorBeepEnabled: (v) => { sensorBeepEnabled = !!v; },
+  getMasterSoundEnabled: () => masterSoundEnabled,
+  setMasterSoundEnabled(v) {
+    masterSoundEnabled = !!v;
+    if (!masterSoundEnabled) {
+      hornAudio.stop();
+      audioManager.silence();
+    } else if (stateManager.isPlaying()) {
+      audioManager.unlock();
+      audioManager.resume();
+    }
+    persistSnapshot();
+  },
+  getWheelSize: () => wheelSize,
+  setWheelSize(sz) {
+    applyWheelSize(sz);
+    persistSnapshot();
+  },
+  openAudioApp: () => openPhoneApp('audio', true),
+  getRaceStatus: () => raceOpponents.getRaceStatus(),
   openDiagnostics: () => openDiagnosticsPanel(),
   openPauseMenu: () => {
     phone.toggle(false);
@@ -1231,10 +1396,12 @@ const phoneAppCtx = {
   },
   toggleLights: () => {
     vehicleState.lightsOn = !vehicleState.lightsOn;
+    syncExtraDrawer();
     notifBanner.show('Lights', vehicleState.lightsOn ? 'Headlights ON' : 'Headlights AUTO/OFF');
   },
   toggleWipers: () => {
     const on = wipers.toggle();
+    syncExtraDrawer();
     notifBanner.show('Wipers', on ? 'Wipers ON' : 'Wipers OFF');
   },
   dayNight,
@@ -1311,6 +1478,41 @@ function openPhoneApp(id, recordHistory = true) {
 const phone = createPhoneFrame(openPhoneApp);
 initSwipePages(PAGE2_APPS, (id) => openPhoneApp(id, true));
 
+// Collapsible single Gear Icon (P/R/N/D) & Hidden Extra Controls Drawer
+gearShifter = createGearShifter('D', (g) => {
+  vehicleState.gear = g;
+  if (g === 'P') vehicleState.speed = 0;
+});
+document.body.appendChild(gearShifter.el);
+
+extraDrawer = createExtraControlsDrawer({
+  onIndicatorLeft: () => {
+    vehicleState.indicator = vehicleState.indicator === 'left' ? 'none' : 'left';
+    return vehicleState.indicator === 'left';
+  },
+  onIndicatorRight: () => {
+    vehicleState.indicator = vehicleState.indicator === 'right' ? 'none' : 'right';
+    return vehicleState.indicator === 'right';
+  },
+  onHazard: () => {
+    vehicleState.indicator = vehicleState.indicator === 'hazard' ? 'none' : 'hazard';
+    return vehicleState.indicator === 'hazard';
+  },
+  onWipers: () => {
+    const on = wipers.toggle();
+    notifBanner.show('Wipers', on ? 'Wipers ON' : 'Wipers OFF');
+    return on;
+  },
+  onLights: () => {
+    vehicleState.lightsOn = !vehicleState.lightsOn;
+    notifBanner.show('Lights', vehicleState.lightsOn ? 'Headlights ON' : 'Headlights AUTO/OFF');
+    return vehicleState.lightsOn;
+  },
+  onHornStart: () => { if (masterSoundEnabled) hornAudio.start(mods.horn); },
+  onHornStop: () => hornAudio.stop(),
+});
+document.body.appendChild(extraDrawer.el);
+
 document.getElementById('btn-phone-toggle')?.addEventListener('click', () => phone.toggle());
 
 // Seamless Water-to-Boat / Land-to-Car transition hook with real approaching boat mesh
@@ -1334,17 +1536,32 @@ attachCamera360Controls(renderer.domElement, cam360State, () => cameraMode === '
 const CAM_ORDER = ['hood', 'chase', 'orbit', '360'];
 const AUTO_ORDER = ['off', 'scenic', 'normal', 'sports'];
 
+function syncExtraDrawer() {
+  if (!extraDrawer) return;
+  extraDrawer.setState('indL', vehicleState.indicator === 'left');
+  extraDrawer.setState('indR', vehicleState.indicator === 'right');
+  extraDrawer.setState('hazard', vehicleState.indicator === 'hazard');
+  extraDrawer.setState('lights', !!vehicleState.lightsOn);
+  extraDrawer.setState('wipers', !!wipers.isActive?.());
+}
+
 const kb = createKeyboardControls({
-  onIndicatorLeft: () => { vehicleState.indicator = vehicleState.indicator === 'left' ? 'none' : 'left'; },
-  onIndicatorRight: () => { vehicleState.indicator = vehicleState.indicator === 'right' ? 'none' : 'right'; },
-  onHornStart: () => hornAudio.start(mods.horn),
+  onIndicatorLeft: () => { vehicleState.indicator = vehicleState.indicator === 'left' ? 'none' : 'left'; syncExtraDrawer(); },
+  onIndicatorRight: () => { vehicleState.indicator = vehicleState.indicator === 'right' ? 'none' : 'right'; syncExtraDrawer(); },
+  onHornStart: () => { if (masterSoundEnabled) hornAudio.start(mods.horn); },
   onHornStop: () => hornAudio.stop(),
   onCycleCamera: () => { cameraMode = CAM_ORDER[(CAM_ORDER.indexOf(cameraMode) + 1) % CAM_ORDER.length]; },
   onTogglePhone: () => phone.toggle(),
   onToggleMap: () => fullMap.toggle(),
-  onToggleLights: () => { vehicleState.lightsOn = !vehicleState.lightsOn; },
-  onToggleWipers: () => { wipers.toggle(); },
-  onCycleAutoDrive: () => { autoDriveMode = AUTO_ORDER[(AUTO_ORDER.indexOf(autoDriveMode) + 1) % AUTO_ORDER.length]; },
+  onToggleLights: () => { vehicleState.lightsOn = !vehicleState.lightsOn; syncExtraDrawer(); },
+  onToggleWipers: () => { wipers.toggle(); syncExtraDrawer(); },
+  onCycleAutoDrive: () => {
+    autoDriveMode = AUTO_ORDER[(AUTO_ORDER.indexOf(autoDriveMode) + 1) % AUTO_ORDER.length];
+    if (autoDriveMode !== 'off') {
+      vehicleState.gear = 'D';
+      gearShifter?.setGear('D');
+    }
+  },
 });
 
 // ---------- MENU, SAVE/LOAD, DIAGNOSTICS & LAG MONITOR ----------
@@ -1388,6 +1605,8 @@ function collectSaveData() {
     hour: dayNight.getHour(),
     mods: { ...mods },
     trafficDensity,
+    wheelSize,
+    masterSoundEnabled,
     bookmarks: bookmarks.getAll ? bookmarks.getAll() : [],
   };
 }
@@ -1419,6 +1638,8 @@ function resetWorldState() {
   vehicleState.position.set(getRoadCenterX(0) + 2.5, 0, 0);
   vehicleState.heading = getRoadHeading(0);
   vehicleState.speed = 0;
+  vehicleState.gear = 'D';
+  gearShifter?.setGear('D');
   vehicleState.distance = 0;
   vehicleState.fuel = 100;
   dayNight.setHour(9.5);
@@ -1429,6 +1650,7 @@ function resetWorldState() {
   trainB.centerZ = 240;
   rebuildWorldAround(0, 0);
   syncControlVisibility();
+  syncExtraDrawer();
 }
 
 function restoreSavedGame() {
@@ -1443,9 +1665,11 @@ function restoreSavedGame() {
   if (r) currentRoadPreset = r;
   if (saved.roadMode === 'straight' || saved.roadMode === 'curved') roadMode = saved.roadMode;
   if (saved.trafficDensity) {
-    trafficDensity = saved.trafficDensity;
+    trafficDensity = safeMode ? 'off' : saved.trafficDensity;
     trafficSpawner.setDensity(trafficDensity);
   }
+  if (saved.wheelSize) applyWheelSize(saved.wheelSize);
+  if (typeof saved.masterSoundEnabled === 'boolean') masterSoundEnabled = saved.masterSoundEnabled;
   if (saved.steerSide === 'right' || saved.steerSide === 'left') steerSide = saved.steerSide;
   if (saved.drivingSide === 'right' || saved.drivingSide === 'left') {
     drivingSide = saved.drivingSide;
@@ -1459,7 +1683,6 @@ function restoreSavedGame() {
   if (saved.mods && typeof saved.mods === 'object') {
     Object.assign(mods, saved.mods);
   }
-  mods.plate = applyPlateMod(vehicleMesh, mods.plate);
   const vMod = VEHICLE_MODULES.find((m) => m.SPEC.id === saved.vehicleId) || vCar;
   spawnVehicleByMod(vMod, false);
   applyAllMods();
@@ -1470,11 +1693,14 @@ function restoreSavedGame() {
   vehicleState.distance = Number.isFinite(saved.distance) ? saved.distance : 0;
   vehicleState.fuel = Number.isFinite(saved.fuel) ? saved.fuel : 100;
   vehicleState.speed = 0;
+  vehicleState.gear = 'D';
+  gearShifter?.setGear('D');
   if (Number.isFinite(saved.hour)) dayNight.setHour(saved.hour);
   rainSystem.setIntensity(currentBiome.rainDefault || 0);
   snowSystem.setActive(!!currentBiome.snowDefault);
   rebuildWorldAround(vehicleState.position.z, vehicleState.position.x);
   syncControlVisibility();
+  syncExtraDrawer();
 }
 
 const confirmBox = document.getElementById('start-confirm-box');
@@ -1498,8 +1724,10 @@ const stateManager = createStateManager(GAME_STATES.MENU, (next) => {
     hornAudio.stop();
     audioManager.silence();
   } else if (next === GAME_STATES.PLAYING) {
-    audioManager.unlock();
-    audioManager.resume();
+    if (masterSoundEnabled) {
+      audioManager.unlock();
+      audioManager.resume();
+    }
     lastTime = performance.now();
   }
 });
@@ -1539,7 +1767,7 @@ const menuCtx = {
   hideStartScreen: () => startScreen.hide(),
   showStartScreen: (hasSave) => startScreen.show(hasSave),
   hidePauseMenu: () => pauseMenu.hide(),
-  unlockAudio: () => { audioManager.unlock(); audioManager.resume(); },
+  unlockAudio: () => { if (masterSoundEnabled) { audioManager.unlock(); audioManager.resume(); } },
   silenceAudio: () => audioManager.silence(),
 };
 
@@ -1619,6 +1847,7 @@ let blinkTimer = 0;
 let uiAccum = 0;
 let sensorAccum = 0;
 let chunkAccum = 0;
+let flagAccum = 0;
 let saveAccum = 0;
 let menuOrbitAngle = 0.35;
 let frameId = 0;
@@ -1629,6 +1858,12 @@ function gatherChunkRefs() {
   landmarksScratch.length = 0;
   roadMatsScratch.length = 0;
   pondsScratch.length = 0;
+  buildingsScratch.length = 0;
+  roadsScratch.length = 0;
+  circuitsScratch.length = 0;
+  allFlagsScratch.length = 0;
+  clearTerrainZones();
+
   const entries = chunkPool.getAllEntries();
   for (let i = 0; i < entries.length; i++) {
     const c = entries[i];
@@ -1641,6 +1876,23 @@ function gatherChunkRefs() {
     }
     if (c.ponds) {
       for (let j = 0; j < c.ponds.length; j++) pondsScratch.push(c.ponds[j]);
+    }
+    if (c.buildings) {
+      for (let j = 0; j < c.buildings.length; j++) buildingsScratch.push(c.buildings[j]);
+    }
+    if (c.roads) {
+      for (let j = 0; j < c.roads.length; j++) roadsScratch.push(c.roads[j]);
+    }
+    if (c.circuitMeta) circuitsScratch.push(c.circuitMeta);
+    if (c.flags) {
+      for (let j = 0; j < c.flags.length; j++) allFlagsScratch.push(c.flags[j]);
+    }
+    if (c.terrainZones) {
+      const tz = c.terrainZones;
+      for (let j = 0; j < tz.bridges.length; j++) registerOverbridgeZone(tz.bridges[j]);
+      for (let j = 0; j < tz.speedBreakers.length; j++) registerSpeedBreakerZone(tz.speedBreakers[j]);
+      for (let j = 0; j < tz.hills.length; j++) registerHillMoundZone(tz.hills[j]);
+      for (let j = 0; j < tz.culverts.length; j++) registerCulvertZone(tz.culverts[j]);
     }
   }
   return entries;
@@ -1677,17 +1929,25 @@ function tick() {
     camera.lookAt(vx, 1.35, vz + 8);
 
     const dayState = dayNight.update(dt * 0.15);
-    const entries = gatherChunkRefs();
+    if (chunksDirty) {
+      cachedEntries = gatherChunkRefs();
+      chunksDirty = false;
+    }
+    const entries = cachedEntries;
     lighting.update(vehicleState.position, dayState, currentBiome.fogColor, currentBiome.fogDensity);
     updateArticulatedTrain(trainA, vz, dt);
     updateArticulatedTrain(trainB, vz, dt);
     shipTraffic.update(vz, getRoadCenterX, currentBiome.coastalWeight, menuOrbitAngle * 6, dt);
-    const sway = windSystem.update(dt);
+    windSystem.update(dt);
+    flagAccum += dt;
+    if (flagAccum >= 0.04) {
+      flagAccum = 0;
+      updateWaveFlags(allFlagsScratch, menuOrbitAngle * 7.5, windSystem.getStrength());
+    }
+    const em = dayState.isNight || dayState.isDusk ? 2.2 : 0;
     for (let i = 0; i < entries.length; i++) {
       const c = entries[i];
-      if (c.flags) for (let j = 0; j < c.flags.length; j++) c.flags[j].rotation.y = sway * 2.2;
       if (c.lamps) {
-        const em = dayState.isNight || dayState.isDusk ? 2.2 : 0;
         for (let j = 0; j < c.lamps.length; j++) c.lamps[j].material.emissiveIntensity = em;
       }
     }
@@ -1788,6 +2048,10 @@ function tick() {
     }
   }
 
+  // 4-wheel continuous grounding over hills, slopes, speed breakers, culverts & overbridges
+  const isGroundVehicle = !vehicleState.spec.isAir && !vehicleState.spec.isBoat && !vehicleState.spec.isTrain;
+  sampleChassisPose(vehicleState, dt, isGroundVehicle);
+
   vehicleState.roadOffset = vehicleState.position.x - getRoadCenterX(vehicleState.position.z);
 
   // Sync 3D Vehicle Mesh & Spinning Wheels / Propellers / Rotors
@@ -1797,6 +2061,9 @@ function tick() {
     if (vehicleState.spec.isAir) {
       vehicleMesh.userData.bodyGroup.rotation.z = -(vehicleState.airRoll || 0);
       vehicleMesh.userData.bodyGroup.rotation.x = -(vehicleState.airPitch || 0);
+    } else if (isGroundVehicle) {
+      vehicleMesh.userData.bodyGroup.rotation.x = vehicleState.pitch || 0;
+      vehicleMesh.userData.bodyGroup.rotation.z = vehicleState.roll || 0;
     } else {
       vehicleMesh.userData.bodyGroup.rotation.z = 0;
       vehicleMesh.userData.bodyGroup.rotation.x = 0;
@@ -1831,13 +2098,17 @@ function tick() {
     lr.indRightMat.emissiveIntensity = (vehicleState.indicator === 'right' || vehicleState.indicator === 'hazard') && blinkOn ? 2.5 : 0;
   }
 
-  // Throttled 2D Radial Chunk Streaming (zero empty void in 360°)
+  // Throttled 2D Radial Chunk Streaming (dirty-flag cached — ZERO per-frame zone rebuild lag!)
   chunkAccum += dt;
   if (chunkAccum >= 0.25) {
     chunkAccum = 0;
     stream2DChunks(vehicleState.position.x, vehicleState.position.z);
   }
-  const entries = gatherChunkRefs();
+  if (chunksDirty) {
+    cachedEntries = gatherChunkRefs();
+    chunksDirty = false;
+  }
+  const entries = cachedEntries;
 
   // Animate Both Bidirectional 10+ Coach Articulated Trains
   updateArticulatedTrain(trainA, vehicleState.position.z, dt);
@@ -1857,6 +2128,7 @@ function tick() {
     dt
   );
   shipTraffic.update(vehicleState.position.z, getRoadCenterX, currentBiome.coastalWeight, elapsedSeconds, dt);
+  raceOpponents.update(vehicleState, circuitsScratch, dt);
 
   // Throttled SMART Proximity Sensor Alarm (SILENT unless genuine < 2.5m / closing collision risk)
   sensorAccum += dt;
@@ -1864,9 +2136,11 @@ function tick() {
     sensorAccum = 0;
     const chunkObs = chunkPool.getNearbyObstacles(vehicleState.position.x, vehicleState.position.z, 36);
     const npcObs = trafficSpawner.getObstacles();
+    const raceObs = raceOpponents.getObstacles();
     combinedObsScratch.length = 0;
     for (let i = 0; i < chunkObs.length; i++) combinedObsScratch.push(chunkObs[i]);
     for (let i = 0; i < npcObs.length; i++) combinedObsScratch.push(npcObs[i]);
+    for (let i = 0; i < raceObs.length; i++) combinedObsScratch.push(raceObs[i]);
 
     const frontD = checkFrontProximity(vehicleState, combinedObsScratch);
     const sideD = checkSideProximity(vehicleState, combinedObsScratch, currentRoadPreset.width / 2);
@@ -1875,7 +2149,12 @@ function tick() {
     const isClosing = minAny < prevMinDist - 0.05;
     prevMinDist = minAny;
 
-    const beeping = sensorBeep.update(minAny, 0.08, !vehicleState.spec.isAir && !vehicleState.spec.isBoat, isClosing);
+    const beeping = sensorBeep.update(
+      minAny,
+      0.08,
+      sensorBeepEnabled && !vehicleState.spec.isAir && !vehicleState.spec.isBoat,
+      isClosing
+    );
     if (sensorDangerPill) {
       sensorDangerPill.classList.toggle('hidden', !beeping);
       if (beeping) sensorDangerPill.textContent = `⚠ ${minAny.toFixed(1)}m`;
@@ -1897,13 +2176,17 @@ function tick() {
   // Seamless Water-to-Boat / Land-to-Car Transitions (checks sea + off-road ponds!)
   transitions.update(vehicleState, currentBiome.id, dt, pondsScratch);
 
-  // Weather, Wind, Night Lights & Flag Sway
-  const sway = windSystem.update(dt);
+  // Weather, Wind, Night Lights & Throttled Vertex Cloth-Wave Flag Physics (~25 Hz)
+  windSystem.update(dt);
+  flagAccum += dt;
+  if (flagAccum >= 0.04) {
+    flagAccum = 0;
+    updateWaveFlags(allFlagsScratch, elapsedSeconds, windSystem.getStrength());
+  }
   const rainWet = rainSystem.getIntensity();
   const lampEmissive = dayState.isNight || dayState.isDusk ? 2.2 : 0;
   for (let i = 0; i < entries.length; i++) {
     const c = entries[i];
-    if (c.flags) for (let j = 0; j < c.flags.length; j++) c.flags[j].rotation.y = sway * 2.2;
     if (c.lamps) for (let j = 0; j < c.lamps.length; j++) c.lamps[j].material.emissiveIntensity = lampEmissive;
   }
   rainSystem.update(vehicleState.position, dt);
@@ -1918,23 +2201,25 @@ function tick() {
     currentBiome.fogDensity + fogCtrl.getExtraFog()
   );
 
-  // Audio synthesis
+  // Audio synthesis (respects Master Sound toggle)
   const speedKmh = Math.abs(vehicleState.speed) * 3.6;
-  engineAudio.update(speedKmh, vehicleState.spec.isElectric, vehicleState.spec.length > 8);
-  rainAudio.update(rainWet);
-  waveAudio.update(currentBiome.coastalWeight);
-  windAudio.update(speedKmh, windSystem.getStrength());
-  vocalHumming.update(dt);
+  if (masterSoundEnabled) {
+    engineAudio.update(speedKmh, vehicleState.spec.isElectric, vehicleState.spec.length > 8);
+    rainAudio.update(rainWet);
+    waveAudio.update(currentBiome.coastalWeight);
+    windAudio.update(speedKmh, windSystem.getStrength());
+    vocalHumming.update(dt);
 
-  let nearCrossing = false;
-  for (let i = 0; i < entries.length; i++) {
-    const c = entries[i];
-    if (c.crossingZ && Math.abs(c.crossingZ - vehicleState.position.z) < 32) {
-      nearCrossing = true;
-      break;
+    let nearCrossing = false;
+    for (let i = 0; i < entries.length; i++) {
+      const c = entries[i];
+      if (c.crossingZ && Math.abs(c.crossingZ - vehicleState.position.z) < 32) {
+        nearCrossing = true;
+        break;
+      }
     }
+    bellAudio.update(nearCrossing, dt);
   }
-  bellAudio.update(nearCrossing, dt);
 
   if (vehicleState.fuel < 18 && !lowFuelAlerted && !vehicleState.spec.isAir) {
     lowFuelAlerted = true;
@@ -1943,9 +2228,9 @@ function tick() {
     notifBanner.show('Low Fuel Alert', msg);
   }
 
-  // Camera Update: strictly level zero-roll default + real smooth rear-facing 3D reverse camera
+  // Camera Update: strictly level zero-roll default + real smooth rear-facing 3D reverse camera (only in R gear / reversing!)
   const tiltRoll = controlMode === 'tilt' ? tiltCtrl.getCameraRoll() : 0;
-  const reversingActive = !vehicleState.spec.isAir && (vehicleState.isReversing || (input.brake > 0 && vehicleState.speed <= 0.6 && !vehicleState.spec.isBoat));
+  const reversingActive = !vehicleState.spec.isAir && !vehicleState.spec.isBoat && (vehicleState.gear === 'R' || vehicleState.isReversing || vehicleState.speed < -0.2);
   const usingRealReverseCam = updateRealReverseCamera(camera, vehicleState, reversingActive, dt);
 
   if (!usingRealReverseCam) {
@@ -1972,10 +2257,11 @@ function tick() {
       getRoadCenterX,
       getRailCenterXWorld,
       landmarksScratch,
-      navProg
+      navProg,
+      mapExtraScratch
     );
     if (fullMap.isOpen()) {
-      fullMap.draw(vehicleState, currentBiome, currentRoadPreset, getRoadCenterX, landmarksScratch);
+      fullMap.draw(vehicleState, currentBiome, currentRoadPreset, getRoadCenterX, landmarksScratch, mapExtraScratch);
     }
   }
 
@@ -1992,7 +2278,10 @@ window.addEventListener('beforeunload', () => {
   cancelAnimationFrame(frameId);
   clearTimeout(frameId);
   activeController?.destroy?.();
+  gearShifter?.destroy?.();
+  extraDrawer?.destroy?.();
   trafficSpawner.clearAll();
   shipTraffic.dispose();
+  raceOpponents.clear();
   renderer.dispose();
 });

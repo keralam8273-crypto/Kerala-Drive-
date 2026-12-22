@@ -7,11 +7,11 @@ export function createCarBusController(rootEl, hooks = {}) {
     <div class="vc-left-zone">
       <div class="vc-wheel-box" data-role="wheel-zone" aria-label="Steering Wheel">
         <svg class="vc-wheel-svg" data-role="wheel-svg" viewBox="0 0 120 120">
-          <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="11" />
-          <rect x="54" y="10" width="12" height="10" rx="3" fill="rgba(255,255,255,0.75)" />
-          <line x1="16" y1="60" x2="104" y2="60" stroke="rgba(255,255,255,0.38)" stroke-width="8" stroke-linecap="round" />
-          <line x1="60" y1="60" x2="60" y2="104" stroke="rgba(255,255,255,0.38)" stroke-width="8" stroke-linecap="round" />
-          <circle cx="60" cy="60" r="14" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.48)" stroke-width="2" />
+          <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="10" />
+          <rect x="54" y="8" width="12" height="10" rx="3" fill="rgba(255,255,255,0.82)" />
+          <line x1="14" y1="60" x2="106" y2="60" stroke="rgba(255,255,255,0.38)" stroke-width="7" stroke-linecap="round" />
+          <line x1="60" y1="60" x2="60" y2="106" stroke="rgba(255,255,255,0.38)" stroke-width="7" stroke-linecap="round" />
+          <circle cx="60" cy="60" r="14" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.52)" stroke-width="2" />
         </svg>
       </div>
       <div class="vc-swipe hidden" data-role="swipe-zone" aria-label="Swipe Steer">‹ ›</div>
@@ -21,7 +21,7 @@ export function createCarBusController(rootEl, hooks = {}) {
       </div>
     </div>
     <div class="vc-right-zone">
-      <button class="ghost-btn ghost-pedal" data-btn="brake" type="button" aria-label="Brake or Reverse">
+      <button class="ghost-btn ghost-pedal" data-btn="brake" type="button" aria-label="Brake (Stop)">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="3"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>
       </button>
       <button class="ghost-btn ghost-pedal ghost-pedal-tall" data-btn="gas" type="button" aria-label="Accelerate">
@@ -84,12 +84,24 @@ export function createCarBusController(rootEl, hooks = {}) {
 
   ['left', 'right', 'brake', 'gas'].forEach((k) => {
     const btn = wrap.querySelector(`[data-btn="${k}"]`);
-    const down = (e) => { e.preventDefault(); held[k] = true; btn.classList.add('is-held'); btn.setPointerCapture?.(e.pointerId); };
-    const up = (e) => { e.preventDefault(); held[k] = false; btn.classList.remove('is-held'); };
+    let activePtr = null;
+    const down = (e) => {
+      e.preventDefault();
+      activePtr = e.pointerId;
+      held[k] = true;
+      btn.classList.add('is-held');
+      btn.setPointerCapture?.(e.pointerId);
+    };
+    const up = (e) => {
+      if (activePtr !== null && e.pointerId !== undefined && e.pointerId !== activePtr) return;
+      activePtr = null;
+      held[k] = false;
+      btn.classList.remove('is-held');
+    };
     listen(btn, 'pointerdown', down);
     listen(btn, 'pointerup', up);
     listen(btn, 'pointercancel', up);
-    listen(btn, 'pointerleave', up);
+    listen(btn, 'lostpointercapture', up);
   });
 
   function setSteerMode(m) {

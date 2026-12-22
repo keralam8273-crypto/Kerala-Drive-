@@ -43,17 +43,29 @@ export function createAirplaneController(rootEl) {
 
   Object.keys(held).forEach((k) => {
     const btn = wrap.querySelector(`[data-btn="${k}"]`);
-    const down = (e) => { e.preventDefault(); held[k] = true; btn.classList.add('is-held'); btn.setPointerCapture?.(e.pointerId); };
-    const up = (e) => { e.preventDefault(); held[k] = false; btn.classList.remove('is-held'); };
+    let activePtr = null;
+    const down = (e) => {
+      e.preventDefault();
+      activePtr = e.pointerId;
+      held[k] = true;
+      btn.classList.add('is-held');
+      btn.setPointerCapture?.(e.pointerId);
+    };
+    const up = (e) => {
+      if (activePtr !== null && e.pointerId !== undefined && e.pointerId !== activePtr) return;
+      activePtr = null;
+      held[k] = false;
+      btn.classList.remove('is-held');
+    };
     btn.addEventListener('pointerdown', down);
     btn.addEventListener('pointerup', up);
     btn.addEventListener('pointercancel', up);
-    btn.addEventListener('pointerleave', up);
+    btn.addEventListener('lostpointercapture', up);
     cleanups.push(() => {
       btn.removeEventListener('pointerdown', down);
       btn.removeEventListener('pointerup', up);
       btn.removeEventListener('pointercancel', up);
-      btn.removeEventListener('pointerleave', up);
+      btn.removeEventListener('lostpointercapture', up);
     });
   });
 

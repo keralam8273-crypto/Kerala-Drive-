@@ -1,7 +1,7 @@
 // File: js/vehicles/suv-jeep.js
 // Beveled SUV / Jeep with roof rails, wheel arches, rear spare tire, grille & solid black tinted windows
 import * as THREE from 'three';
-import { createBlackTintedGlassMaterial, createContactShadow, createWheelAssembly, attachPlates, attachLights } from './base-physics.js';
+import { createBlackTintedGlassMaterial, createContactShadow, createWheelAssembly, attachPlates, attachLights, attachDoorDetails } from './base-physics.js';
 
 export const SPEC = {
   id: 'suv-jeep',
@@ -98,6 +98,7 @@ export function createVehicle() {
   }
   root.userData.wheels = wheels;
 
+  attachDoorDetails(bodyGroup, 1.02, 1.15, 0.22, -0.92);
   attachPlates(bodyGroup, 'KL-00-SUV', 2.36, 0.6);
   attachLights(bodyGroup, 1.0, 2.34, 0.94, 1.0);
   root.add(createContactShadow(2.1, 4.75));

@@ -1,31 +1,27 @@
 /* Responsive Portrait & Landscape two-handed rules (loaded LAST so overrides always win) */
 @media (max-width: 780px) and (orientation: portrait) {
   .drive-controls-layer {
-    height: 158px;
-    padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+    height: 215px;
+    padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
   }
   .vc-wheel-box {
-    width: 104px;
-    height: 104px;
-  }
-  .vc-wheel-svg {
-    width: 96px;
-    height: 96px;
+    width: var(--wheel-size, 178px);
+    height: var(--wheel-size, 178px);
   }
   .ghost-pedal {
-    width: 52px;
-    height: 68px;
+    width: 58px;
+    height: 74px;
   }
   .ghost-pedal-tall {
-    width: 54px;
-    height: 92px;
+    width: 60px;
+    height: 104px;
   }
   .ghost-slider-wrap {
-    height: 112px;
-    width: 42px;
+    height: 120px;
+    width: 44px;
   }
   .ghost-v-slider {
-    width: 74px;
+    width: 80px;
   }
   .phone-frame {
     right: 50%;
@@ -33,40 +29,48 @@
     width: min(336px, 92vw);
     height: min(560px, 80vh);
   }
+  .hud-gear-wrap {
+    bottom: 224px;
+  }
+  .extra-drawer-wrap {
+    bottom: 278px;
+  }
 }
 
-@media (max-height: 500px) and (orientation: landscape) {
+@media (max-height: 520px) and (orientation: landscape) {
   .drive-controls-layer {
-    height: 132px;
-    padding: 6px 22px calc(8px + env(safe-area-inset-bottom, 0px));
+    height: 196px;
+    padding: 6px 26px calc(10px + env(safe-area-inset-bottom, 0px));
   }
   .vc-wheel-box {
-    width: 96px;
-    height: 96px;
-  }
-  .vc-wheel-svg {
-    width: 88px;
-    height: 88px;
+    width: var(--wheel-size, 198px);
+    height: var(--wheel-size, 198px);
   }
   .ghost-pedal {
-    width: 50px;
-    height: 60px;
+    width: 56px;
+    height: 68px;
   }
   .ghost-pedal-tall {
-    width: 52px;
-    height: 82px;
+    width: 58px;
+    height: 94px;
   }
   .ghost-slider-wrap {
-    height: 104px;
-    width: 40px;
+    height: 112px;
+    width: 42px;
   }
   .ghost-v-slider {
-    width: 68px;
+    width: 72px;
   }
   .phone-frame {
     top: 62px;
     right: 12px;
     height: calc(100vh - 74px);
+  }
+  .hud-gear-wrap {
+    bottom: 136px;
+  }
+  .extra-drawer-wrap {
+    bottom: 190px;
   }
 }
 

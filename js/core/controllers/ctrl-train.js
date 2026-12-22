@@ -22,23 +22,36 @@ export function createTrainController(rootEl, hooks = {}) {
   const trackBtn = wrap.querySelector('[data-btn="track"]');
   const hornBtn = wrap.querySelector('[data-btn="horn"]');
   let notch = 0;
+  let hornPtr = null;
 
   const onInput = () => { notch = Number(slider.value) || 0; };
   const onTrack = (e) => { e.preventDefault(); hooks.onSwitchTrack?.(); };
-  const onHornDown = (e) => { e.preventDefault(); hornBtn.classList.add('is-held'); hooks.onHornStart?.(); };
-  const onHornUp = (e) => { e.preventDefault(); hornBtn.classList.remove('is-held'); hooks.onHornStop?.(); };
+  const onHornDown = (e) => {
+    e.preventDefault();
+    hornPtr = e.pointerId;
+    hornBtn.setPointerCapture?.(e.pointerId);
+    hornBtn.classList.add('is-held');
+    hooks.onHornStart?.();
+  };
+  const onHornUp = (e) => {
+    if (hornPtr !== null && e.pointerId !== undefined && e.pointerId !== hornPtr) return;
+    hornPtr = null;
+    hornBtn.classList.remove('is-held');
+    hooks.onHornStop?.();
+  };
 
   slider.addEventListener('input', onInput);
   trackBtn.addEventListener('click', onTrack);
   hornBtn.addEventListener('pointerdown', onHornDown);
   hornBtn.addEventListener('pointerup', onHornUp);
   hornBtn.addEventListener('pointercancel', onHornUp);
-  hornBtn.addEventListener('pointerleave', onHornUp);
+  hornBtn.addEventListener('lostpointercapture', onHornUp);
 
   function update() {
     return {
       throttle: notch > 0.04 ? notch : 0,
-      brake: notch < -0.04 ? -notch : 0,
+      brake: 0,
+      reverse: notch < -0.04 ? -notch : 0,
       steer: 0,
       isTrainNotch: true,
     };
@@ -50,7 +63,7 @@ export function createTrainController(rootEl, hooks = {}) {
     hornBtn.removeEventListener('pointerdown', onHornDown);
     hornBtn.removeEventListener('pointerup', onHornUp);
     hornBtn.removeEventListener('pointercancel', onHornUp);
-    hornBtn.removeEventListener('pointerleave', onHornUp);
+    hornBtn.removeEventListener('lostpointercapture', onHornUp);
     hooks.onHornStop?.();
     wrap.remove();
   }

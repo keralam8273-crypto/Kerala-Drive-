@@ -61,7 +61,8 @@ export function createBoatShipController(rootEl) {
     helmSvg.style.transform = `rotate(${visDeg.toFixed(1)}deg)`;
     return {
       throttle: throttleVal > 0.04 ? throttleVal : 0,
-      brake: throttleVal < -0.04 ? -throttleVal : 0,
+      brake: 0,
+      reverse: throttleVal < -0.04 ? -throttleVal : 0,
       steer,
     };
   }

@@ -19,6 +19,7 @@ import { evaluateCollisionAvoidance } from './collision-avoidance.js';
 import { updateOvertakingAI } from './overtaking-ai.js';
 import { updateReverseUnblockAI } from './reverse-unblock-ai.js';
 import { tagEmergencyStrobeMeshes, updateEmergencyNpcLights } from './emergency-npc.js';
+import { getSurfaceHeightAt } from '../core/terrain-height.js';
 
 const TRAFFIC_POOL = [
   { mod: vCar, weight: 28, cruiseMs: 14.5 },
@@ -248,8 +249,15 @@ export function createTrafficSpawner(scene, initialDensity = 'moderate') {
         if (npc.x > clampMax) npc.x = clampMax;
       }
 
-      npc.mesh.position.set(npc.x, 0, npc.z);
+      const prevY = npc.y || 0;
+      const frontY = getSurfaceHeightAt(npc.x + Math.sin(npc.heading) * 1.4, npc.z + Math.cos(npc.heading) * 1.4, prevY);
+      const rearY = getSurfaceHeightAt(npc.x - Math.sin(npc.heading) * 1.4, npc.z - Math.cos(npc.heading) * 1.4, prevY);
+      const targetY = (frontY + rearY) * 0.5;
+      const kY = 1 - Math.exp(-16 * dt);
+      npc.y = prevY + (targetY - prevY) * kY;
+      npc.mesh.position.set(npc.x, npc.y, npc.z);
       npc.mesh.rotation.y = npc.heading;
+      npc.mesh.rotation.x = Math.atan2(rearY - frontY, 2.8);
 
       updateNpcAnimation(npc, dt, blinkOn, nightActive);
       updateEmergencyNpcLights(npc, simTime);

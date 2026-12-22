@@ -46,7 +46,7 @@ export function buildGiantIndianFlag(x, z) {
 
   // Self-lit night visibility via emissiveMap so we never stall WebGL with excess SpotLights
   const flag = new THREE.Mesh(
-    new THREE.PlaneGeometry(9.6, 6.0, 10, 1),
+    new THREE.PlaneGeometry(9.6, 6.4, 18, 4),
     new THREE.MeshStandardMaterial({
       map: tex,
       emissiveMap: tex,
@@ -56,7 +56,7 @@ export function buildGiantIndianFlag(x, z) {
       roughness: 0.72,
     })
   );
-  flag.position.set(x + 4.9, 29.2, z);
+  flag.position.set(x + 4.9, 29.0, z);
   flag.userData.waveFlag = true;
   flag.userData.nightLamp = true;
   g.add(flag);

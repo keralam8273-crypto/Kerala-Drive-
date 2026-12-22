@@ -160,3 +160,65 @@ export function createPlateTexture(plateText) {
     ctx.fillText(safe, 28 + (w - 28) / 2, h / 2 + 1);
   });
 }
+
+export function createPaddyTexture() {
+  return makeCanvasTexture('kerala_paddy_v1', 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#3b8c2a';
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 8) {
+      ctx.fillStyle = y % 16 === 0 ? 'rgba(134, 239, 172, 0.24)' : 'rgba(20, 83, 45, 0.20)';
+      ctx.fillRect(0, y, w, 4);
+    }
+    for (let i = 0; i < 420; i++) {
+      const gx = (i * 59) % w;
+      const gy = (i * 113) % h;
+      ctx.fillStyle = i % 3 === 0 ? 'rgba(186,230,253,0.16)' : 'rgba(22,101,52,0.28)';
+      ctx.fillRect(gx, gy, 3, 6);
+    }
+  }, 4, 4);
+}
+
+export function createClayTileTexture() {
+  return makeCanvasTexture('kerala_clay_tile_v1', 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#9a3412';
+    ctx.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 16) {
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fillRect(0, y, w, 3);
+      for (let x = 0; x < w; x += 24) {
+        ctx.fillStyle = (x + y) % 48 === 0 ? '#b45309' : '#7c2d12';
+        ctx.fillRect(x + 2, y + 3, 20, 12);
+      }
+    }
+  }, 3, 2);
+}
+
+export function createVillageRoadTexture() {
+  return makeCanvasTexture('kerala_village_road_v1', 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#474c54';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 900; i++) {
+      const x = (i * 67) % w;
+      const y = (i * 131) % h;
+      ctx.fillStyle = i % 2 === 0 ? '#3f444c' : '#575d66';
+      ctx.fillRect(x, y, 2, 2);
+    }
+    ctx.fillStyle = 'rgba(241, 245, 249, 0.55)';
+    ctx.fillRect(8, 0, 4, h);
+    ctx.fillRect(w - 12, 0, 4, h);
+  }, 1, 6);
+}
+
+export function createPocketRoadTexture() {
+  return makeCanvasTexture('kerala_pocket_road_v1', 256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#6b5e4f';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1000; i++) {
+      const x = (i * 53) % w;
+      const y = (i * 97) % h;
+      ctx.fillStyle = i % 2 === 0 ? '#5c5042' : '#7d6e5d';
+      ctx.fillRect(x, y, 3, 3);
+    }
+  }, 1, 6);
+}
+

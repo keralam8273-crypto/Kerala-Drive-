@@ -34,7 +34,20 @@ html, body {
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   user-select: none;
-  touch-action: manipulation;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+button, input, label, select, canvas, svg,
+.drive-controls-layer, .ghost-btn, .ghost-pedal,
+.ghost-slider-wrap, .vc-wheel-box, .vc-swipe,
+.phone-corner-btn, .phone-nav-btn, .dock-btn {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 #game-root {
@@ -43,12 +56,14 @@ html, body {
   width: 100vw;
   height: 100vh;
   z-index: 0;
+  touch-action: none;
 }
 
 #game-root canvas {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
 }
 
 .hidden {
@@ -200,13 +215,19 @@ html, body {
   height: 104px;
 }
 
-/* Ghost Steering Wheel & Helm */
+/* Enlarged Ghost Steering Wheel & Helm with +28px invisible outer touch grip padding */
+:root {
+  --wheel-size: 184px;
+}
+
 .vc-wheel-box {
-  width: 118px;
-  height: 118px;
+  width: var(--wheel-size);
+  height: var(--wheel-size);
+  padding: 28px;
+  margin: -14px;
+  box-sizing: content-box;
   border-radius: 50%;
-  background: var(--ghost-bg);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -215,8 +236,10 @@ html, body {
 }
 
 .vc-wheel-svg {
-  width: 108px;
-  height: 108px;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
   will-change: transform;
 }
 
@@ -377,4 +400,184 @@ html, body {
 /* Keyboard-only / PC mode hides all on-screen driving controls */
 body.mode-keyboard-only .drive-controls-layer {
   display: none !important;
+}
+
+/* Always-accessible Top-Corner Quick Settings / Cache Reset Gear Icon */
+.startup-gear-btn {
+  position: fixed;
+  top: 14px;
+  right: 66px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 17px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 280;
+}
+
+.startup-reset-popup {
+  position: fixed;
+  top: 62px;
+  right: 16px;
+  width: 248px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(12, 18, 24, 0.88);
+  color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 290;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.srp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.srp-close {
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.srp-btn {
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.srp-diag-out {
+  margin: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fde68a;
+  font-size: 10.5px;
+  white-space: pre-wrap;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+/* Collapsible Single-Icon P / R / N / D Gear Shifter */
+.hud-gear-wrap {
+  position: fixed;
+  right: 16px;
+  bottom: 152px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  z-index: 34;
+}
+
+.hud-gear-btn {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.hud-gear-btn.is-reverse {
+  border-color: rgba(239, 68, 68, 0.85);
+  color: #fecaca;
+}
+
+.hud-gear-btn.is-park {
+  border-color: rgba(250, 204, 21, 0.85);
+  color: #fef08a;
+}
+
+.hud-gear-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.hud-gear-pill {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(12, 18, 24, 0.45);
+  color: #f8fafc;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.hud-gear-pill.active {
+  background: rgba(245, 158, 11, 0.45);
+  border-color: #facc15;
+}
+
+/* Hidden Collapsible Extra Controls Drawer (Indicators / Hazard / Wipers / Horn / Lights) */
+.extra-drawer-wrap {
+  position: fixed;
+  right: 16px;
+  bottom: 206px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  z-index: 34;
+}
+
+.extra-drawer-toggle {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.extra-drawer-panel {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 8px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.extra-ico-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  background: rgba(12, 18, 24, 0.35);
+  color: #f8fafc;
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.extra-ico-btn.is-active {
+  background: rgba(245, 158, 11, 0.42);
+  border-color: #facc15;
 }
