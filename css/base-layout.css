@@ -100,6 +100,24 @@ button, input, label, select, canvas, svg,
   transform: scale(0.95);
 }
 
+.phone-unread-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  border: 1.5px solid rgba(12, 16, 20, 0.9);
+  pointer-events: none;
+}
+
 /* Collision-risk-only subtle warning indicator (hidden during all normal driving) */
 .sensor-danger-pill {
   position: fixed;

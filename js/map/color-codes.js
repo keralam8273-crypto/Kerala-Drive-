@@ -9,6 +9,7 @@ export const MAP_COLOR_CODES = [
   { label: 'Sea / Backwaters', color: '#2563eb' },
   { label: 'Schools / Madrasas', color: '#facc15' },
   { label: 'Mosques / Temples / Churches', color: '#a855f7' },
+  { label: 'Fire Stations / Hospitals', color: '#dc2626' },
   { label: 'Police Stations', color: '#1e3a8a' },
   { label: 'Ration Shops', color: '#f97316' },
   { label: 'Airports / Stations / Harbours', color: '#06b6d4' },
@@ -19,6 +20,7 @@ export const MAP_COLOR_CODES = [
 export function landmarkColor(type) {
   if (type === 'school' || type === 'madrasa') return '#facc15';
   if (type === 'mosque' || type === 'temple' || type === 'church') return '#a855f7';
+  if (type === 'fire-station' || type === 'hospital') return '#dc2626';
   if (type === 'police-station') return '#1e3a8a';
   if (type === 'ration-shop') return '#f97316';
   if (type === 'airport' || type === 'bus-stand' || type === 'railway-station' || type === 'railway-amrit-bharat' || type === 'lighthouse') return '#06b6d4';

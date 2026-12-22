@@ -17,4 +17,27 @@ export function renderCameraApp(container, ctx) {
     });
     container.appendChild(row);
   }
+
+  const revOn = ctx.getReverseCameraEnabled ? ctx.getReverseCameraEnabled() : true;
+  const orbitFollow = ctx.getOrbitFollow ? ctx.getOrbitFollow() : true;
+
+  const opts = document.createElement('div');
+  opts.style.marginTop = '12px';
+  opts.innerHTML = `
+    <div class="phone-field">
+      <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+        <span>Auto Reverse Camera (R Gear)</span>
+        <input id="cam-rev-toggle" type="checkbox" ${revOn ? 'checked' : ''} style="width:18px;height:18px;accent-color:#f59e0b;" />
+      </label>
+    </div>
+    <div class="phone-field">
+      <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+        <span>Orbit Auto-Follow Heading</span>
+        <input id="cam-orbit-follow" type="checkbox" ${orbitFollow ? 'checked' : ''} style="width:18px;height:18px;accent-color:#f59e0b;" />
+      </label>
+    </div>
+  `;
+  container.appendChild(opts);
+  opts.querySelector('#cam-rev-toggle')?.addEventListener('change', (e) => ctx.setReverseCameraEnabled?.(e.target.checked));
+  opts.querySelector('#cam-orbit-follow')?.addEventListener('change', (e) => ctx.setOrbitFollow?.(e.target.checked));
 }

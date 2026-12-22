@@ -7,9 +7,11 @@ export function renderSettingsApp(container, ctx) {
   const drivingSide = ctx.getDrivingSide ? ctx.getDrivingSide() : 'left';
   const camMode = ctx.getCameraMode ? ctx.getCameraMode() : 'chase';
   const autoMode = ctx.getAutoDriveMode ? ctx.getAutoDriveMode() : 'off';
-  const beepOn = ctx.getSensorBeepEnabled ? ctx.getSensorBeepEnabled() : true;
+  const beepOn = ctx.getSensorBeepEnabled ? ctx.getSensorBeepEnabled() : false;
   const masterSoundOn = ctx.getMasterSoundEnabled ? ctx.getMasterSoundEnabled() : true;
   const wheelSize = ctx.getWheelSize ? ctx.getWheelSize() : 'large';
+  const revCamOn = ctx.getReverseCameraEnabled ? ctx.getReverseCameraEnabled() : true;
+  const orbitFollow = ctx.getOrbitFollow ? ctx.getOrbitFollow() : true;
 
   container.innerHTML = `
     <details class="set-acc">
@@ -53,6 +55,20 @@ export function renderSettingsApp(container, ctx) {
             <option value="orbit" ${camMode === 'orbit' ? 'selected' : ''}>Orbit</option>
             <option value="360" ${camMode === '360' ? 'selected' : ''}>360° Free</option>
           </select>
+        </div>
+
+        <div class="phone-field">
+          <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+            <span>Smooth Reverse Camera</span>
+            <input id="set-rev-cam" type="checkbox" ${revCamOn ? 'checked' : ''} style="width:18px;height:18px;accent-color:#f59e0b;" />
+          </label>
+        </div>
+
+        <div class="phone-field">
+          <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
+            <span>Orbit Auto-Follow</span>
+            <input id="set-orbit-follow" type="checkbox" ${orbitFollow ? 'checked' : ''} style="width:18px;height:18px;accent-color:#f59e0b;" />
+          </label>
         </div>
       </div>
     </details>
@@ -181,6 +197,8 @@ export function renderSettingsApp(container, ctx) {
   container.querySelector('#set-driving-side').addEventListener('change', (e) => ctx.setDrivingSide?.(e.target.value));
   container.querySelector('#set-traffic-density').addEventListener('change', (e) => ctx.setTrafficDensity?.(e.target.value));
   container.querySelector('#set-cam-mode').addEventListener('change', (e) => ctx.setCameraMode?.(e.target.value));
+  container.querySelector('#set-rev-cam')?.addEventListener('change', (e) => ctx.setReverseCameraEnabled?.(e.target.checked));
+  container.querySelector('#set-orbit-follow')?.addEventListener('change', (e) => ctx.setOrbitFollow?.(e.target.checked));
   container.querySelector('#set-auto-mode').addEventListener('change', (e) => ctx.setAutoDriveMode?.(e.target.value));
   container.querySelector('#set-road-mode').addEventListener('change', (e) => ctx.setRoadMode(e.target.value));
   container.querySelector('#set-biome-select').addEventListener('change', (e) => ctx.setBiomeById?.(e.target.value));

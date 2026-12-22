@@ -11,6 +11,7 @@ export const SAFE_FICTIONAL_PLATES = [
   'KL-00-EV',
   'KL-00-VAN',
   'KL-00-AMB',
+  'KL-00-FIRE',
   'KL-00-POL',
   'KL-00-TRC',
   'KL-00-DBL',

@@ -38,6 +38,8 @@ import { buildModernKeralaVilla } from '../buildings/kerala-villa-modern.js';
 import { createRaceOpponentsAI } from '../traffic/race-opponents-ai.js';
 import { createGearShifter } from './controllers/gear-shifter.js';
 import { createExtraControlsDrawer } from './controllers/extra-controls-drawer.js';
+import { isSpotClearOfRoad } from './clearance-guard.js';
+import { createSuspensionState, stepSuspensionDynamics } from '../vehicles/physics-suspension.js';
 
 // Smart Collision-Risk-Only Sensors
 import { checkFrontProximity } from '../sensors/proximity-front.js';
@@ -86,6 +88,7 @@ import * as vSuv from '../vehicles/suv-jeep.js';
 import * as vAuto from '../vehicles/auto-rickshaw.js';
 import * as vTruck from '../vehicles/truck.js';
 import * as vAmbulance from '../vehicles/ambulance.js';
+import * as vFireTruck from '../vehicles/fire-truck.js';
 import * as vPolice from '../vehicles/police-cruiser.js';
 import * as vTractor from '../vehicles/tractor.js';
 import * as vRoller from '../vehicles/road-roller.js';
@@ -191,6 +194,7 @@ import { buildTemple } from '../buildings/temple.js';
 import { buildChurch } from '../buildings/church.js';
 import { buildRationShop } from '../buildings/ration-shop.js';
 import { buildPoliceStation } from '../buildings/police-station.js';
+import { buildFireStation } from '../buildings/fire-station.js';
 import { buildHospital } from '../buildings/hospital.js';
 import { buildAirport } from '../buildings/airport.js';
 import { buildBusStand } from '../buildings/bus-stand.js';
@@ -252,7 +256,7 @@ import { createLagMonitor } from '../diagnostics/lag-monitor.js';
 import { buildCrashLog } from '../diagnostics/crash-log-builder.js';
 
 const VEHICLE_MODULES = [
-  vCar, vSuv, vAuto, vTruck, vAmbulance, vPolice, vTractor, vRoller, vVanity, vScooter,
+  vCar, vSuv, vAuto, vTruck, vAmbulance, vFireTruck, vPolice, vTractor, vRoller, vVanity, vScooter,
   bOrd, bTown, bFP, bLSFP, bSF, bSE, bMinnal, bSwift, bGrama, bBypass, bDouble,
   tReg, tCargo, tMetro, tVBBlue, tVBSaffron,
   vShip, vSpeedboat, vRoro, vHouseboat,
@@ -280,6 +284,7 @@ const BUILDING_BUILDERS = {
   'church': buildChurch,
   'ration-shop': buildRationShop,
   'police-station': buildPoliceStation,
+  'fire-station': buildFireStation,
   'hospital': buildHospital,
   'airport': buildAirport,
   'bus-stand': buildBusStand,
@@ -299,7 +304,7 @@ const BUILDING_BUILDERS = {
 };
 
 const MAJOR_LANDMARKS = [
-  'school', 'madrasa', 'mosque', 'temple', 'church', 'police-station',
+  'school', 'madrasa', 'mosque', 'temple', 'church', 'police-station', 'fire-station',
   'hospital', 'airport', 'railway-amrit-bharat', 'railway-station',
   'bus-stand', 'org-unit-office', 'org-district-hq', 'party-office',
   'fuel-station', 'ev-charger', 'ration-shop',
@@ -493,10 +498,24 @@ let routeArrivedNotified = false;
 let activeCall = null;
 let arrivedVehicleMod = null;
 let messages = [];
+let unreadMessages = 0;
 let trafficDensity = safeMode ? 'off' : 'moderate';
 let trainTrackIdx = 0;
-let sensorBeepEnabled = true;
+let sensorBeepEnabled = false;
+let reverseCameraEnabled = true;
 let masterSoundEnabled = true;
+const suspensionState = createSuspensionState();
+
+function syncUnreadBadge() {
+  const badge = document.getElementById('phone-unread-badge');
+  if (!badge) return;
+  if (unreadMessages > 0) {
+    badge.textContent = unreadMessages > 9 ? '9+' : String(unreadMessages);
+    badge.classList.remove('hidden');
+  } else {
+    badge.classList.add('hidden');
+  }
+}
 let wheelSize = 'large';
 const WHEEL_SIZES = { small: '132px', medium: '164px', large: '184px', xl: '216px' };
 function applyWheelSize(sz) {
@@ -1074,9 +1093,12 @@ function buildCorridorChunk(iz) {
     group.add(sb);
   }
   if (Math.abs(iz) % 5 === 3) {
-    const bx = cx - halfW + 1.4;
-    group.add(buildBarricade(bx, zStart + 72));
-    obstacles.push({ x: bx, z: zStart + 72, r: 1.0 });
+    // Keep barricades strictly outside the asphalt edge line (never inside driving lanes)
+    const bx = cx - halfW - 1.8;
+    if (isSpotClearOfRoad(bx, zStart + 72, cx, halfW, 1.0)) {
+      group.add(buildBarricade(bx, zStart + 72));
+      obstacles.push({ x: bx, z: zStart + 72, r: 1.0 });
+    }
   }
   if (iz === 0 || (iz > 0 && iz % 9 === 0)) {
     group.add(buildWelcomeArch(cx, zStart + 22, currentRoadPreset.width, currentBiome.shortName.toUpperCase(), 'സ്വാഗതം · KERALA ROADS'));
@@ -1098,7 +1120,8 @@ function buildCorridorChunk(iz) {
   } else if (iz > 0 && iz % 5 === 3) {
     group.add(buildJunction4Way(cx, zMid, halfW));
     signalZones.push({ type: 'junction', z: zMid, phaseOffset: iz * 4.3 });
-  } else if (iz > 0 && iz % 8 === 2) {
+  } else if (iz > 0 && iz % 416 === 0) {
+    // Realistic ~50 km Toll Plaza spacing (416 × 120m = 49.92 km)
     group.add(buildTollBooth(cx, zMid, halfW));
     signalZones.push({ type: 'toll', z: zMid, phaseOffset: 0 });
   } else if (iz > 0 && iz % 10 === 5) {
@@ -1146,18 +1169,22 @@ function buildCorridorChunk(iz) {
     const lmType = MAJOR_LANDMARKS[Math.floor(iz / 3) % MAJOR_LANDMARKS.length];
     const builder = BUILDING_BUILDERS[lmType];
     if (builder) {
-      const lm = builder(iz);
-      const side = isSportsChunk ? -1 : ((iz / 3) % 2 === 0 ? 1 : -1);
-      const distOut = lmType === 'airport' || lmType === 'railway-amrit-bharat' ? 38 : 23;
-      const lx = cx + side * (halfW + distOut);
-      const lz = zMid;
-      lm.position.set(lx, 0, lz);
-      lm.rotation.y = side === 1 ? -Math.PI / 2 : Math.PI / 2;
-      lm.traverse((o) => { if (o.userData?.waveFlag) flags.push(o); });
-      group.add(lm);
-      obstacles.push({ x: lx, z: lz, r: lm.userData?.radius || 10 });
-      landmark = { x: lx, z: lz, type: lmType, label: lmType.replace(/-/g, ' ') };
-      buildings.push({ x: lx, z: lz, kind: 'landmark' });
+      try {
+        const lm = builder(iz);
+        const side = isSportsChunk ? -1 : ((iz / 3) % 2 === 0 ? 1 : -1);
+        const distOut = lmType === 'airport' || lmType === 'railway-amrit-bharat' ? 38 : 23;
+        const lx = cx + side * (halfW + distOut);
+        const lz = zMid;
+        lm.position.set(lx, 0, lz);
+        lm.rotation.y = side === 1 ? -Math.PI / 2 : Math.PI / 2;
+        lm.traverse((o) => { if (o.userData?.waveFlag) flags.push(o); });
+        group.add(lm);
+        obstacles.push({ x: lx, z: lz, r: lm.userData?.radius || 10 });
+        landmark = { x: lx, z: lz, type: lmType, label: lmType.replace(/-/g, ' ') };
+        buildings.push({ x: lx, z: lz, kind: 'landmark' });
+      } catch {
+        // Fault isolation: skip broken landmark without halting world streaming
+      }
     }
   } else if (!isSportsChunk && Math.abs(iz) % 2 === 1 && currentBiome.coastalWeight < 0.7) {
     const type = currentBiome.id === 'mega-city' || currentBiome.id === 'urban-town' ? 'commercial-glass' : 'shop-2floor';
@@ -1240,6 +1267,8 @@ contextDismiss?.addEventListener('click', hidePrompt);
 function pushMessage(from, text) {
   const d = dayNight.update(0);
   messages.push({ from, text, time: d.timeLabel });
+  unreadMessages++;
+  syncUnreadBadge();
 }
 
 function startVehicleCall(vehicleSpec) {
@@ -1448,6 +1477,10 @@ const phoneAppCtx = {
   get elapsedSeconds() { return elapsedSeconds; },
   getCameraMode: () => cameraMode,
   setCameraMode: (m) => { cameraMode = m; },
+  getReverseCameraEnabled: () => reverseCameraEnabled,
+  setReverseCameraEnabled: (v) => { reverseCameraEnabled = !!v; },
+  getOrbitFollow: () => orbitState.followHeading !== false,
+  setOrbitFollow: (v) => { orbitState.followHeading = !!v; },
   recoverToRoad: () => {
     const laneSign = drivingSide === 'left' ? 1 : -1;
     vehicleState.position.set(getRoadCenterX(vehicleState.position.z) + laneSign * 2.5, 0, vehicleState.position.z);
@@ -1472,7 +1505,13 @@ function openPhoneApp(id, recordHistory = true) {
     recover: ['Recover / Tow', renderRecoverApp],
   };
   const entry = map[id];
-  if (entry) phone.openApp(entry[0], (c) => entry[1](c, phoneAppCtx), id, recordHistory);
+  if (entry) {
+    if (id === 'messages') {
+      unreadMessages = 0;
+      syncUnreadBadge();
+    }
+    phone.openApp(entry[0], (c) => entry[1](c, phoneAppCtx), id, recordHistory);
+  }
 }
 
 const phone = createPhoneFrame(openPhoneApp);
@@ -2054,7 +2093,8 @@ function tick() {
 
   vehicleState.roadOffset = vehicleState.position.x - getRoadCenterX(vehicleState.position.z);
 
-  // Sync 3D Vehicle Mesh & Spinning Wheels / Propellers / Rotors
+  // Sync 3D Vehicle Mesh & Spring-Damper Suspension Dynamics
+  stepSuspensionDynamics(suspensionState, vehicleState, input, dt);
   vehicleMesh.position.copy(vehicleState.position);
   vehicleMesh.rotation.y = vehicleState.heading;
   if (vehicleMesh.userData.bodyGroup) {
@@ -2062,8 +2102,9 @@ function tick() {
       vehicleMesh.userData.bodyGroup.rotation.z = -(vehicleState.airRoll || 0);
       vehicleMesh.userData.bodyGroup.rotation.x = -(vehicleState.airPitch || 0);
     } else if (isGroundVehicle) {
-      vehicleMesh.userData.bodyGroup.rotation.x = vehicleState.pitch || 0;
-      vehicleMesh.userData.bodyGroup.rotation.z = vehicleState.roll || 0;
+      vehicleMesh.userData.bodyGroup.rotation.x = (vehicleState.pitch || 0) + suspensionState.pitch;
+      vehicleMesh.userData.bodyGroup.rotation.z = (vehicleState.roll || 0) + suspensionState.roll;
+      vehicleMesh.userData.bodyGroup.position.y = suspensionState.heave;
     } else {
       vehicleMesh.userData.bodyGroup.rotation.z = 0;
       vehicleMesh.userData.bodyGroup.rotation.x = 0;
@@ -2230,7 +2271,7 @@ function tick() {
 
   // Camera Update: strictly level zero-roll default + real smooth rear-facing 3D reverse camera (only in R gear / reversing!)
   const tiltRoll = controlMode === 'tilt' ? tiltCtrl.getCameraRoll() : 0;
-  const reversingActive = !vehicleState.spec.isAir && !vehicleState.spec.isBoat && (vehicleState.gear === 'R' || vehicleState.isReversing || vehicleState.speed < -0.2);
+  const reversingActive = reverseCameraEnabled && !vehicleState.spec.isAir && !vehicleState.spec.isBoat && (vehicleState.gear === 'R' || vehicleState.isReversing || vehicleState.speed < -0.2);
   const usingRealReverseCam = updateRealReverseCamera(camera, vehicleState, reversingActive, dt);
 
   if (!usingRealReverseCam) {
