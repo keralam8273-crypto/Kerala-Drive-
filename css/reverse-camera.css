@@ -1,0 +1,46 @@
+/* Auto-popup reverse backup camera viewport */
+.reverse-cam {
+  position: fixed;
+  bottom: 118px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 268px;
+  background: #0b1015;
+  border: 1px solid rgba(250, 204, 21, 0.55);
+  border-radius: 10px;
+  overflow: hidden;
+  z-index: 28;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+.reverse-cam-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  background: #141c24;
+  color: #fde68a;
+}
+
+.reverse-cam-frame {
+  position: relative;
+  width: 268px;
+  height: 130px;
+  background: #111820;
+}
+
+#reverse-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform: scaleX(-1);
+}
+
+.reverse-guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

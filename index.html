@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Kerala Roads 3D — Procedural Endless Driving</title>
+    <meta name="description" content="Procedural 3D endless driving and exploration game inspired by Kerala, India, built with Three.js and native ES Modules for GitHub Pages." />
+    <meta property="og:title" content="Kerala Roads 3D — Procedural Endless Driving" />
+    <meta property="og:description" content="Drive authentic Kerala highways, villages, backwaters, hills, and global biomes with KSRTC buses, Vande Bharat trains, marine vessels, smart AI traffic, and an in-game smartphone." />
+    <meta property="og:type" content="website" />
+    <!-- GitHub Pages: replace ./assets/og-preview.svg below with your live absolute URL: https://<username>.github.io/<repo-name>/assets/og-preview.svg -->
+    <meta property="og:image" content="./assets/og-preview.svg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Kerala Roads 3D — Procedural Endless Driving" />
+    <meta name="twitter:description" content="Explore procedural Kerala roads, KSRTC buses, Vande Bharat trains, and coastal backwaters with smart left-hand AI traffic." />
+    <meta name="twitter:image" content="./assets/og-preview.svg" />
+    <meta name="theme-color" content="#0f3d3e" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="apple-touch-icon" href="./assets/favicon.svg" />
+    <link rel="manifest" href="./site.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Noto+Sans+Malayalam:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Modular Zero-Build Stylesheets -->
+    <link rel="stylesheet" href="./css/base-layout.css" />
+    <link rel="stylesheet" href="./css/responsive.css" />
+    <link rel="stylesheet" href="./css/speedometer.css" />
+    <link rel="stylesheet" href="./css/rear-view-mirror.css" />
+    <link rel="stylesheet" href="./css/reverse-camera.css" />
+    <link rel="stylesheet" href="./css/sensor-alert.css" />
+    <link rel="stylesheet" href="./css/indicators.css" />
+    <link rel="stylesheet" href="./css/phone-frame.css" />
+    <link rel="stylesheet" href="./css/status-bar.css" />
+    <link rel="stylesheet" href="./css/phone-widgets.css" />
+    <link rel="stylesheet" href="./css/notifications.css" />
+    <link rel="stylesheet" href="./css/minimap.css" />
+    <link rel="stylesheet" href="./css/full-map.css" />
+    <link rel="stylesheet" href="./css/start-menu.css" />
+    <link rel="stylesheet" href="./css/pause-menu.css" />
+    <link rel="stylesheet" href="./css/crash-overlay.css" />
+
+    <!-- Three.js CDN Import Map (Zero-Build Native ES Modules) -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <!-- Full-Viewport 3D WebGL Canvas Mount -->
+    <div id="game-root" aria-label="Kerala Roads 3D Viewport"></div>
+
+    <!-- Full-Viewport Start Screen over live orbiting 3D Kerala background -->
+    <div id="start-menu-overlay" class="start-menu-overlay" role="dialog" aria-label="Start Menu">
+      <div class="start-menu-card">
+        <img src="./assets/logo.svg" alt="Kerala Roads 3D" class="start-logo" />
+        <p class="start-desc">Procedural endless driving across Kerala highways, backwaters, hills, and global biomes.</p>
+        <div class="start-actions">
+          <button id="start-resume-btn" class="menu-btn menu-btn-primary hidden" type="button">Resume Saved Drive</button>
+          <button id="start-new-btn" class="menu-btn menu-btn-primary" type="button">Start New Game</button>
+        </div>
+        <div id="start-confirm-box" class="hidden" style="margin-top:12px;padding:10px;border-radius:10px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.38);">
+          <div style="font-size:12px;color:#fecaca;margin-bottom:8px;">Overwrite your saved journey and start fresh?</div>
+          <div style="display:flex;gap:8px;">
+            <button id="start-confirm-yes" class="menu-btn" style="height:34px;font-size:12px;background:#dc2626;border-color:#b91c1c;" type="button">Yes, Start Fresh</button>
+            <button id="start-confirm-no" class="menu-btn" style="height:34px;font-size:12px;" type="button">Cancel</button>
+          </div>
+        </div>
+        <div id="start-save-meta" class="start-meta">16 biomes · 29 tinted vehicles · Smart left-hand AI traffic</div>
+      </div>
+    </div>
+
+    <!-- Pause Menu Overlay -->
+    <div id="pause-menu-overlay" class="pause-overlay hidden" role="dialog" aria-label="Pause Menu">
+      <div class="pause-card">
+        <img src="./assets/logo.svg" alt="Kerala Roads 3D" class="pause-logo" />
+        <h2 class="pause-title">PAUSED</h2>
+        <div class="pause-actions">
+          <button id="pause-resume-btn" class="menu-btn menu-btn-primary" type="button">Resume Drive</button>
+          <button id="pause-new-btn" class="menu-btn" type="button">Start New Game</button>
+          <button id="pause-diag-btn" class="menu-btn" type="button">Diagnostics &amp; Reset Cache</button>
+          <button id="pause-quit-btn" class="menu-btn pause-danger" type="button">End / Quit to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Game Crash Guard & Diagnostics Overlay -->
+    <div id="crash-overlay" class="crash-overlay hidden" role="alertdialog" aria-label="Diagnostics and Error Guard">
+      <div class="crash-card">
+        <div class="crash-header">
+          <h2 id="crash-title">Diagnostics &amp; Error Guard</h2>
+          <button id="crash-close-btn" class="panel-close" type="button" aria-label="Close">×</button>
+        </div>
+        <div id="crash-summary" class="crash-summary">System operating normally. You can inspect game diagnostics or reset cached data below.</div>
+        <pre id="crash-log-box" class="crash-log-box"></pre>
+        <div class="crash-actions">
+          <button id="crash-copy-btn" class="crash-btn-copy" type="button">Copy Error Log</button>
+          <button id="crash-reset-btn" class="crash-btn-reset" type="button">Reset Cache &amp; Reload</button>
+          <button id="crash-continue-btn" type="button">Continue / Ignore</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top-Left Minimal Context Readout -->
+    <header id="hud-top-left" class="hud-surface">
+      <div class="hud-brand">Kerala Roads 3D</div>
+      <div class="hud-meta-line">
+        <span id="hud-biome-name">Kerala Village · ഗ്രാമം</span>
+        <span class="meta-sep">·</span>
+        <span id="hud-road-name">SH 1 · MC Road</span>
+        <span class="meta-sep">·</span>
+        <span id="hud-time-label">09:30</span>
+      </div>
+      <div id="hud-lap-bar" class="lap-bar hidden">
+        <span>Circuit Lap</span>
+        <strong id="hud-lap-time" class="tabular">00:00.0</strong>
+        <span class="meta-sep">·</span>
+        <span>Best</span>
+        <span id="hud-lap-best" class="tabular">--:--.-</span>
+      </div>
+    </header>
+
+    <!-- Top-Center Rear-View Mirror (populated by camera-rear-view.js) -->
+    <div id="rear-view-mirror" class="mirror-housing" aria-label="Rear View Mirror">
+      <div class="mirror-glass">
+        <canvas id="rear-view-canvas" width="280" height="72"></canvas>
+        <div class="mirror-horizon-tint"></div>
+      </div>
+    </div>
+
+    <!-- Top-Right Quick Action Bar -->
+    <nav id="hud-top-right" class="hud-actions" aria-label="Quick Controls">
+      <button id="btn-biome-menu" class="hud-btn" type="button" title="Select Biome">Biomes</button>
+      <button id="btn-road-menu" class="hud-btn" type="button" title="Road Mode & Presets">Roads</button>
+      <button id="btn-camera-cycle" class="hud-btn" type="button" title="Cycle Camera (C)">Chase</button>
+      <button id="btn-autodrive-cycle" class="hud-btn" type="button" title="Cycle Auto-Drive (A)">Manual</button>
+      <button id="btn-map-toggle" class="hud-btn" type="button" title="Expand Map (M)">Map</button>
+      <button id="btn-phone-toggle" class="hud-btn hud-btn-accent" type="button" title="Toggle Phone (P)">Phone</button>
+      <button id="btn-pause-toggle" class="hud-btn" type="button" title="Pause (Esc)" aria-label="Pause Game">⏸</button>
+    </nav>
+
+    <!-- Top Notification Banner (Call/Arrival/Fuel/Transitions) -->
+    <div id="notification-banner" class="notif-banner hidden" role="status" aria-live="polite">
+      <div class="notif-body" id="notif-click-area">
+        <div class="notif-title" id="notif-title">Messages</div>
+        <div class="notif-text" id="notif-text"></div>
+      </div>
+      <button id="notif-close-btn" class="notif-close" type="button" aria-label="Dismiss notification">×</button>
+    </div>
+
+    <!-- Vehicle Switch / Land-Sea Transition Prompt -->
+    <div id="context-prompt" class="context-prompt hidden">
+      <span id="context-prompt-text">Your vehicle has arrived nearby.</span>
+      <button id="context-prompt-action" class="prompt-btn" type="button">Switch Vehicle</button>
+      <button id="context-prompt-dismiss" class="prompt-dismiss" type="button" aria-label="Dismiss">×</button>
+    </div>
+
+    <!-- Biome Selector Popover -->
+    <section id="biome-panel" class="drawer-panel hidden" aria-label="Biome Selector">
+      <div class="panel-header">
+        <h2>Biomes & Destinations</h2>
+        <button class="panel-close" data-close="biome-panel" type="button" aria-label="Close">×</button>
+      </div>
+      <div id="biome-list" class="panel-grid"></div>
+    </section>
+
+    <!-- Road Presets Popover -->
+    <section id="road-panel" class="drawer-panel hidden" aria-label="Road Mode and Highway Presets">
+      <div class="panel-header">
+        <h2>Road Mode & Highways</h2>
+        <button class="panel-close" data-close="road-panel" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="road-mode-row">
+        <button id="btn-road-straight" class="seg-btn" type="button">Straight Road</button>
+        <button id="btn-road-curved" class="seg-btn active" type="button">Curved Procedural</button>
+        <button id="btn-road-sports" class="seg-btn" type="button">Sports Circuit</button>
+      </div>
+      <div class="panel-subhead">National & State Highways</div>
+      <div id="road-preset-list" class="panel-grid"></div>
+    </section>
+
+    <!-- Corner Minimap (Click to Expand) -->
+    <div id="minimap-container" class="minimap-box" title="Click to expand map (M)">
+      <canvas id="minimap-canvas" width="180" height="180"></canvas>
+      <div class="minimap-label">
+        <span id="minimap-coords" class="tabular">0.0 km</span>
+        <span class="minimap-hint">Expand</span>
+      </div>
+    </div>
+
+    <!-- Reverse Camera Viewport (Auto-shown when reversing) -->
+    <div id="reverse-camera-panel" class="reverse-cam hidden" aria-label="Reverse Camera">
+      <div class="reverse-cam-header">
+        <span>Reverse View</span>
+        <span id="reverse-distance-label" class="tabular">Clear</span>
+      </div>
+      <div class="reverse-cam-frame">
+        <canvas id="reverse-canvas" width="260" height="130"></canvas>
+        <svg class="reverse-guides" viewBox="0 0 260 130" aria-hidden="true">
+          <polyline points="55,126 95,46" stroke="#22c55e" stroke-width="2.5" fill="none" />
+          <polyline points="205,126 165,46" stroke="#22c55e" stroke-width="2.5" fill="none" />
+          <line x1="86" y1="68" x2="174" y2="68" stroke="#facc15" stroke-width="2" />
+          <line x1="72" y1="96" x2="188" y2="96" stroke="#ef4444" stroke-width="2.5" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Proximity Sensor Alert Arc -->
+    <div id="sensor-alert" class="sensor-alert hidden" aria-label="Proximity Sensor Alert">
+      <svg id="sensor-svg" viewBox="0 0 140 140" width="110" height="110">
+        <path id="arc-front" d="M 38 22 A 52 52 0 0 1 102 22" />
+        <path id="arc-left" d="M 22 42 A 52 52 0 0 0 22 98" />
+        <path id="arc-right" d="M 118 42 A 52 52 0 0 1 118 98" />
+        <path id="arc-rear" d="M 38 118 A 52 52 0 0 0 102 118" />
+        <rect x="54" y="42" width="32" height="56" rx="7" class="sensor-car-icon" />
+      </svg>
+      <span id="sensor-distance-text" class="tabular"></span>
+    </div>
+
+    <!-- Bottom-Center Minimalist Driving HUD -->
+    <footer id="hud-bottom-dock" class="hud-bottom-dock">
+      <button id="btn-hud-collapse" class="dock-collapse-tab" type="button" title="Toggle HUD">▾</button>
+      <div class="hud-cluster" id="hud-cluster">
+        <!-- Indicators -->
+        <div class="indicator-group">
+          <button id="indicator-left" class="ind-btn" type="button" title="Left Indicator (Q)">◀</button>
+          <button id="indicator-hazard" class="ind-btn ind-small" type="button" title="Hazard">▲</button>
+          <button id="indicator-right" class="ind-btn" type="button" title="Right Indicator (E)">▶</button>
+        </div>
+
+        <!-- Speedometer -->
+        <div class="speedo-block">
+          <div class="speedo-main">
+            <span id="speed-value" class="speed-num tabular">0</span>
+            <span class="speed-unit">km/h</span>
+          </div>
+          <div class="speedo-sub">
+            <span id="gear-value">N</span>
+            <span class="meta-sep">·</span>
+            <span id="vehicle-label">Car</span>
+            <span class="meta-sep">·</span>
+            <span id="plate-label" class="tabular">KL-46-K-8273</span>
+          </div>
+        </div>
+
+        <!-- Fuel / EV Gauge -->
+        <div class="gauge-block">
+          <div class="gauge-label-row">
+            <span id="energy-label">Fuel</span>
+            <span id="energy-percent" class="tabular">100%</span>
+          </div>
+          <div class="gauge-track"><div id="energy-fill" class="gauge-fill"></div></div>
+          <div class="gauge-actions">
+            <button id="btn-horn" class="mini-btn" type="button" title="Horn (H)">Horn</button>
+            <button id="btn-wipers" class="mini-btn" type="button" title="Wipers (W)">Wipers</button>
+            <button id="btn-lights" class="mini-btn" type="button" title="Headlights (L)">Lights</button>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Touch Controls (Mobile / Narrow Viewports) -->
+    <div id="touch-controls" class="touch-controls">
+      <div class="touch-pad touch-left">
+        <button id="touch-steer-left" class="touch-btn" type="button" aria-label="Steer Left">◀</button>
+        <button id="touch-steer-right" class="touch-btn" type="button" aria-label="Steer Right">▶</button>
+      </div>
+      <div class="touch-pad touch-right">
+        <button id="touch-brake" class="touch-btn touch-brake" type="button" aria-label="Brake or Reverse">BRK</button>
+        <button id="touch-throttle" class="touch-btn touch-gas" type="button" aria-label="Accelerate">GAS</button>
+      </div>
+    </div>
+
+    <!-- Right-Side In-Game Smartphone Overlay -->
+    <aside id="phone-container" class="phone-frame hidden" aria-label="In-Game Smartphone">
+      <div class="phone-notch"></div>
+      <div id="phone-status-bar" class="phone-status-bar">
+        <span id="phone-time" class="tabular">09:30</span>
+        <span id="phone-weather-mini">28°C</span>
+        <div class="phone-sys-icons">
+          <span id="phone-signal" class="signal-bars" title="Network">▮▮▮▯</span>
+          <span id="phone-wifi" title="Wi-Fi">Wi-Fi</span>
+          <span id="phone-battery" class="tabular">94%</span>
+        </div>
+      </div>
+
+      <!-- Active Phone Screen Content -->
+      <div id="phone-screen" class="phone-screen">
+        <!-- Home Swipe Pages (Page 1 Widgets + Page 2 App Grid) -->
+        <div id="phone-pages" class="phone-pages">
+          <div class="phone-page" id="phone-page-1">
+            <div class="phone-widget weather-widget">
+              <div class="widget-date" id="phone-date">Mon, 21 Dec</div>
+              <div class="widget-temp"><span id="widget-temp-val">28°C</span> · <span id="widget-weather-desc">Tropical Clear</span></div>
+              <div class="widget-sub" id="widget-location">Kerala Village · SH 1</div>
+            </div>
+            <div class="phone-widget trip-widget">
+              <div class="widget-label">Current Trip</div>
+              <div class="widget-metrics">
+                <div><strong id="widget-dist" class="tabular">0.0</strong><span>km</span></div>
+                <div><strong id="widget-avg" class="tabular">0</strong><span>km/h</span></div>
+                <div><strong id="widget-vehicle">Car</strong><span>Vehicle</span></div>
+              </div>
+            </div>
+            <div class="page-hint">Swipe or click → for Apps</div>
+          </div>
+
+          <div class="phone-page" id="phone-page-2">
+            <div class="app-grid" id="phone-app-grid"></div>
+          </div>
+        </div>
+
+        <div class="page-dots">
+          <button id="dot-page-1" class="page-dot active" type="button" aria-label="Home page 1"></button>
+          <button id="dot-page-2" class="page-dot" type="button" aria-label="Apps page 2"></button>
+        </div>
+
+        <!-- Dedicated App View Overlay inside Phone -->
+        <div id="phone-app-view" class="phone-app-view hidden">
+          <div class="app-view-header">
+            <button id="phone-app-back" class="app-back-btn" type="button">‹ Home</button>
+            <h3 id="phone-app-title">App</h3>
+            <button id="phone-close-inline" class="app-back-btn" type="button">×</button>
+          </div>
+          <div id="phone-app-body" class="app-view-body"></div>
+        </div>
+      </div>
+
+      <!-- Bottom 4-App Dock -->
+      <div id="phone-dock" class="phone-dock">
+        <button class="dock-btn" data-app="call" type="button" title="Phone">Phone</button>
+        <button class="dock-btn" data-app="messages" type="button" title="Messages">Msgs</button>
+        <button class="dock-btn" data-app="contacts" type="button" title="Contacts">Fleet</button>
+        <button class="dock-btn" data-app="settings" type="button" title="Settings">Prefs</button>
+      </div>
+    </aside>
+
+    <!-- Full-Screen Expandable Color-Coded Map -->
+    <section id="full-map-overlay" class="full-map-overlay hidden" aria-label="Full World Map">
+      <div class="full-map-header">
+        <div>
+          <h2>Kerala & Global Route Map</h2>
+          <p class="full-map-sub">Click anywhere to place a bookmark pin or fast travel.</p>
+        </div>
+        <div class="full-map-actions">
+          <button id="btn-map-center" class="hud-btn" type="button">Center Player</button>
+          <button id="btn-map-close" class="hud-btn hud-btn-accent" type="button">Close (M)</button>
+        </div>
+      </div>
+      <div class="full-map-body">
+        <canvas id="full-map-canvas" width="960" height="600"></canvas>
+        <aside class="map-legend">
+          <h3>Map Legend</h3>
+          <div id="map-legend-list" class="legend-list"></div>
+          <h3 class="legend-sub">Bookmarks</h3>
+          <div id="map-bookmarks-list" class="bookmarks-list"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Keybind Helper Strip (bottom-left discreet) -->
+    <div id="controls-hint" class="controls-hint">
+      WASD/Arrows Drive · Space Brake · Q/E Ind · H Horn · X Wipers · L Lights · C Cam · T Auto · P Phone · M Map · Esc Pause
+    </div>
+
+    <!-- Main Zero-Build ES Module Entry Point -->
+    <script type="module" src="./js/core/main.js"></script>
+  </body>
+</html>

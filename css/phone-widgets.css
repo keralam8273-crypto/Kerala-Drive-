@@ -1,0 +1,209 @@
+/* Smartphone widgets, app grid, and internal app controls */
+.phone-widget {
+  border-radius: 14px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.widget-date {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.widget-temp {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.widget-sub {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.widget-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.widget-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+
+.widget-metrics strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.widget-metrics span {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.page-hint {
+  margin-top: auto;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.app-tile {
+  padding: 12px 6px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.app-tile:hover {
+  border-color: var(--accent);
+  background: rgba(245, 158, 11, 0.18);
+}
+
+.app-tile-icon {
+  font-size: 20px;
+}
+
+.phone-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 8px;
+}
+
+.phone-list-item strong {
+  display: block;
+  font-size: 13px;
+}
+
+.phone-list-item small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.phone-action-btn {
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: none;
+  background: var(--accent);
+  color: #111827;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.phone-action-btn.danger {
+  background: var(--danger);
+  color: #fff;
+}
+
+.phone-field {
+  margin-bottom: 12px;
+}
+
+.phone-field label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.phone-field input[type="range"],
+.phone-field input[type="text"],
+.phone-field select {
+  width: 100%;
+}
+
+.phone-field input[type="text"],
+.phone-field select {
+  padding: 7px 9px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #16222c;
+  color: #f8fafc;
+  font-size: 12px;
+}
+
+.msg-bubble {
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: rgba(14, 165, 164, 0.18);
+  border: 1px solid rgba(14, 165, 164, 0.35);
+  margin-bottom: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.msg-time {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.call-screen {
+  text-align: center;
+  padding: 28px 12px;
+}
+
+.call-avatar {
+  font-size: 52px;
+  margin-bottom: 8px;
+}
+
+.call-name {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.call-state {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.swatch-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.swatch-btn.active {
+  border-color: #ffffff;
+}

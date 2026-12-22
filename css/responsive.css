@@ -1,0 +1,63 @@
+/* Responsive breakpoints and mobile touch visibility */
+@media (max-width: 1080px) {
+  .hud-actions {
+    flex-wrap: wrap;
+    max-width: 280px;
+    justify-content: flex-end;
+  }
+  .controls-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 780px) {
+  #rear-view-mirror {
+    display: none;
+  }
+  #hud-top-left {
+    max-width: 56vw;
+    padding: 8px 10px;
+  }
+  .hud-brand {
+    font-size: 12px;
+  }
+  .hud-meta-line {
+    font-size: 11px;
+  }
+  .hud-btn {
+    height: 32px;
+    padding: 0 9px;
+    font-size: 11px;
+  }
+  .touch-controls {
+    display: flex;
+  }
+  .hud-bottom-dock {
+    bottom: 84px;
+  }
+  .minimap-box {
+    top: 108px;
+    bottom: auto;
+    left: 12px;
+    width: 120px;
+  }
+  .phone-frame {
+    right: 50%;
+    transform: translateX(50%);
+    width: min(330px, 92vw);
+    height: min(560px, 80vh);
+  }
+}
+
+@media (pointer: coarse) {
+  .touch-controls {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Kerala Roads 3D",
+  "short_name": "Kerala3D",
+  "description": "Procedural 3D endless driving and exploration game inspired by Kerala, India.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1820",
+  "theme_color": "#0f3d3e",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+// File: js/roads/props/flags/flag-sksbv.js
+import * as THREE from 'three';
+import { makeCanvasTexture } from '../../../core/procedural-loader.js';
+
+export function buildFlagMesh() {
+  const tex = makeCanvasTexture('flag_sksbv', 192, 128, (ctx, w, h) => {
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(0, 0, w, h * 0.5);
+    ctx.fillStyle = '#16a34a';
+    ctx.fillRect(0, h * 0.5, w, h * 0.5);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SKSBV', w / 2, h * 0.58);
+  });
+  return new THREE.Mesh(
+    new THREE.PlaneGeometry(1.4, 0.9, 6, 1),
+    new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.75 })
+  );
+}

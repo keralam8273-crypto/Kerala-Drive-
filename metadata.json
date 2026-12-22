@@ -1,0 +1,6 @@
+{
+  "name": "Kerala Roads 3D",
+  "description": "Procedural 3D endless driving and exploration game inspired by Kerala, India, featuring authentic highways, landmarks, KSRTC buses, trains, marine vessels, dynamic weather, and an in-game smartphone.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

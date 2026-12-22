@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="Kerala Roads 3D Preview Banner">
+  <defs>
+    <linearGradient id="ogBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07191c" />
+      <stop offset="55%" stop-color="#0f3d3e" />
+      <stop offset="100%" stop-color="#14532d" />
+    </linearGradient>
+    <linearGradient id="ogSun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <linearGradient id="ogSea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0ea5a4" />
+      <stop offset="100%" stop-color="#0c4a6e" />
+    </linearGradient>
+    <linearGradient id="ogRoad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#ogBg)" />
+  <!-- Sun -->
+  <circle cx="880" cy="240" r="115" fill="url(#ogSun)" opacity="0.92" />
+  <!-- Distant Sea Horizon -->
+  <rect x="0" y="340" width="1200" height="100" fill="url(#ogSea)" opacity="0.55" />
+  <!-- Layered Misty Hills -->
+  <path d="M0 390 Q210 220 430 330 Q680 180 940 310 Q1090 250 1200 320 L1200 630 L0 630 Z" fill="#14532d" opacity="0.88" />
+  <path d="M0 440 Q320 310 640 410 Q960 300 1200 390 L1200 630 L0 630 Z" fill="#0b351e" />
+  <!-- Winding Highway -->
+  <path d="M770 405 L825 405 L1080 630 L490 630 Z" fill="url(#ogRoad)" />
+  <line x1="797" y1="422" x2="785" y2="612" stroke="#facc15" stroke-width="9" stroke-dasharray="28 24" />
+  <!-- Palm Silhouettes (right side) -->
+  <path d="M1045 480 Q1035 340 1005 255" stroke="#051610" stroke-width="14" fill="none" stroke-linecap="round" />
+  <path d="M1005 255 Q935 230 895 270 M1005 255 Q955 185 915 190 M1005 255 Q1065 195 1110 225 M1005 255 Q1075 245 1105 295" stroke="#051610" stroke-width="11" fill="none" stroke-linecap="round" />
+  <!-- Palm Silhouettes (left accent) -->
+  <path d="M120 510 Q132 395 155 320" stroke="#051610" stroke-width="11" fill="none" stroke-linecap="round" />
+  <path d="M155 320 Q105 300 72 330 M155 320 Q112 260 88 264 M155 320 Q208 268 242 292 M155 320 Q210 315 232 355" stroke="#051610" stroke-width="9" fill="none" stroke-linecap="round" />
+  <!-- Title & Tagline -->
+  <text x="90" y="210" fill="#f59e0b" font-family="Chakra Petch, Plus Jakarta Sans, sans-serif" font-weight="700" font-size="24" letter-spacing="0.2em">PROCEDURAL 3D EXPLORATION</text>
+  <text x="86" y="302" fill="#f8fafc" font-family="Chakra Petch, Plus Jakarta Sans, sans-serif" font-weight="700" font-size="84" letter-spacing="0.02em">KERALA ROADS 3D</text>
+  <text x="90" y="360" fill="#cbd5e1" font-family="Plus Jakarta Sans, sans-serif" font-weight="500" font-size="28">NH 66 · SH 1 · KSRTC Fleet · Vande Bharat · Smart AI Traffic</text>
+  <text x="90" y="405" fill="#94a3b8" font-family="Noto Sans Malayalam, Plus Jakarta Sans, sans-serif" font-weight="500" font-size="22">കേരളം · Zero-Build Three.js ES Modules for GitHub Pages</text>
+</svg>

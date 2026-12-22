@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 110" width="360" height="110" role="img" aria-label="Kerala Roads 3D Logo">
+  <defs>
+    <linearGradient id="bgSky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f3d3e" />
+      <stop offset="100%" stop-color="#0b1f26" />
+    </linearGradient>
+    <linearGradient id="sunGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#334155" />
+      <stop offset="100%" stop-color="#0f172a" />
+    </linearGradient>
+  </defs>
+  <!-- Rounded Emblem -->
+  <rect x="6" y="10" width="90" height="90" rx="20" fill="url(#bgSky)" stroke="#f59e0b" stroke-width="2.5" />
+  <!-- Sun Disc -->
+  <circle cx="51" cy="44" r="19" fill="url(#sunGrad)" />
+  <!-- Rolling Misty Hills -->
+  <path d="M6 68 Q28 48 52 62 Q74 44 96 64 L96 80 L6 80 Z" fill="#15803d" opacity="0.92" />
+  <path d="M6 74 Q36 58 64 72 Q82 62 96 72 L96 100 L6 100 Z" fill="#0d4a26" />
+  <!-- Winding Highway -->
+  <path d="M48 64 L54 64 L82 100 L20 100 Z" fill="url(#roadGrad)" />
+  <line x1="51" y1="68" x2="51" y2="96" stroke="#facc15" stroke-width="2.5" stroke-dasharray="6 5" />
+  <!-- Stylized Coconut Palm Silhouette (left) -->
+  <path d="M22 76 Q25 56 29 44" stroke="#081c15" stroke-width="3" fill="none" stroke-linecap="round" />
+  <path d="M29 44 Q18 39 12 46 M29 44 Q20 32 16 33 M29 44 Q38 35 44 41 M29 44 Q39 42 41 51" stroke="#081c15" stroke-width="2.4" fill="none" stroke-linecap="round" />
+  <!-- Coastal Horizon Line -->
+  <line x1="12" y1="80" x2="90" y2="80" stroke="#0ea5a4" stroke-width="1.5" opacity="0.55" />
+  <!-- Wordmark -->
+  <text x="114" y="54" fill="#f8fafc" font-family="Chakra Petch, Plus Jakarta Sans, sans-serif" font-weight="700" font-size="30" letter-spacing="0.04em">KERALA ROADS</text>
+  <text x="116" y="79" fill="#f59e0b" font-family="Chakra Petch, Plus Jakarta Sans, sans-serif" font-weight="700" font-size="16" letter-spacing="0.18em">3D · ENDLESS DRIVE</text>
+  <text x="116" y="96" fill="#94a3b8" font-family="Noto Sans Malayalam, Plus Jakarta Sans, sans-serif" font-weight="500" font-size="11">കേരളം · NH / SH · KSRTC · BACKWATERS</text>
+</svg>
