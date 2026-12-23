@@ -39,8 +39,9 @@ export function mergeAutoDriveWithManual(autoInput, manualInput, vehicleState, r
   return {
     throttle,
     brake,
+    reverse: manualInput.reverse || 0,
     steer,
     handbrake: manualInput.handbrake || 0,
-    overridden: manualThrottle || manualBrake || manualSteer,
+    overridden: manualThrottle || manualBrake || manualSteer || (manualInput.reverse || 0) > 0.04,
   };
 }

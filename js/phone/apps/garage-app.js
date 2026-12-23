@@ -6,10 +6,20 @@ import { HEADLIGHT_TINTS, UNDERGLOW_COLORS } from '../../vehicles/mods/mod-light
 import { ROOF_ACCESSORIES } from '../../vehicles/mods/mod-accessories.js';
 import { DASHBOARD_THEMES } from '../../vehicles/mods/mod-dashboard.js';
 import { HORN_PRESETS } from '../../audio/horns.js';
+import { VEHICLE_CATEGORIES, getVehicleCategory } from '../../vehicles/vehicle-category.js';
 
 export function renderGarageApp(container, ctx) {
-  const { mods, applyAllMods } = ctx;
+  const { mods, applyAllMods, vehicles = [], spawnVehicleById } = ctx;
+  const currentId = ctx.vehicleState?.spec?.id || '';
+  const currentCat = getVehicleCategory(ctx.vehicleState?.spec);
   container.innerHTML = `
+    <details class="set-acc" open style="margin-bottom:8px;">
+      <summary>🚗 Switch Vehicle (1-Tap)</summary>
+      <div class="set-acc-body">
+        <div id="gar-cat-tabs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px;"></div>
+        <div id="gar-veh-list" style="display:flex;flex-direction:column;gap:4px;max-height:150px;overflow-y:auto;"></div>
+      </div>
+    </details>
     <div class="phone-field">
       <label><span>Paint Color</span></label>
       <div class="swatch-row" id="gar-paint"></div>
@@ -101,4 +111,42 @@ export function renderGarageApp(container, ctx) {
     if (brkVal) brkVal.textContent = `${Math.round(mods.brakeMult * 100)}%`;
     applyAllMods();
   });
+
+  // Categorized 1-tap Vehicle Switcher (Road / Rail / Water / Air)
+  const catTabsEl = container.querySelector('#gar-cat-tabs');
+  const vehListEl = container.querySelector('#gar-veh-list');
+  if (catTabsEl && vehListEl && vehicles.length > 0) {
+    let activeCat = currentCat || 'road';
+    const renderSwitcher = () => {
+      catTabsEl.innerHTML = '';
+      for (const cat of VEHICLE_CATEGORIES) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'phone-action-btn';
+        b.style.cssText = `padding:5px 3px;font-size:10px;border-radius:6px;${activeCat === cat.id ? 'background:#f59e0b;color:#0f172a;font-weight:700;' : 'background:#1e293b;color:#e2e8f0;'}`;
+        b.textContent = `${cat.icon} ${cat.label}`;
+        b.addEventListener('click', () => {
+          activeCat = cat.id;
+          renderSwitcher();
+        });
+        catTabsEl.appendChild(b);
+      }
+
+      vehListEl.innerHTML = '';
+      const filtered = vehicles.filter((v) => getVehicleCategory(v) === activeCat);
+      for (const v of filtered) {
+        const row = document.createElement('div');
+        row.className = 'phone-list-item';
+        row.style.padding = '5px 7px';
+        const isCurrent = v.id === currentId;
+        row.innerHTML = `<span style="font-size:11px;"><strong>${v.emoji} ${v.name}</strong></span><button class="phone-action-btn" type="button" style="font-size:10px;padding:4px 8px;${isCurrent ? 'background:#22c55e;color:#052e16;' : 'background:#0ea5a4;color:#fff;'}">${isCurrent ? 'Active' : 'Drive'}</button>`;
+        row.querySelector('button').addEventListener('click', () => {
+          spawnVehicleById?.(v.id, true);
+          ctx.refreshApp('garage');
+        });
+        vehListEl.appendChild(row);
+      }
+    };
+    renderSwitcher();
+  }
 }

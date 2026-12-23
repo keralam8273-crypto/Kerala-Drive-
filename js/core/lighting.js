@@ -1,5 +1,6 @@
 // File: js/core/lighting.js
 import * as THREE from 'three';
+import { createNightSky } from '../environment/night-sky.js';
 
 const _sunPos = new THREE.Vector3();
 const _daySky = new THREE.Color();
@@ -79,14 +80,15 @@ export function createLighting(scene) {
   );
   scene.add(sunMesh);
 
-  // Moon disk
-  const moonMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(9, 12, 8),
-    new THREE.MeshBasicMaterial({ color: 0xdbeafe, fog: false })
-  );
-  scene.add(moonMesh);
+  // Dedicated Night Sky (twinkling starfield + detailed Moon + moonlight) with fault isolation
+  let nightSky = null;
+  try {
+    nightSky = createNightSky(scene, { starCount: 480, crescent: false });
+  } catch {
+    nightSky = null;
+  }
 
-  function update(targetPos, dayState, biomeFogColor, biomeFogDensity) {
+  function update(targetPos, dayState, biomeFogColor, biomeFogDensity, dt = 0.016) {
     const angle = dayState.sunAngle;
     const sunElev = Math.sin(angle);
     const sunHoriz = Math.cos(angle);
@@ -102,12 +104,12 @@ export function createLighting(scene) {
     sunMesh.position.copy(_sunPos);
     sunMesh.visible = sunElev > -0.15;
 
-    moonMesh.position.set(
-      targetPos.x - sunHoriz * radius,
-      Math.max(-90, -sunElev * radius),
-      targetPos.z - 180
-    );
-    moonMesh.visible = sunElev < 0.1;
+    const daylight = THREE.MathUtils.clamp((sunElev + 0.12) / 0.55, 0, 1);
+    const sunset = THREE.MathUtils.clamp(1 - Math.abs(sunElev - 0.08) / 0.25, 0, 1);
+
+    if (nightSky) {
+      nightSky.update(targetPos, sunElev, sunHoriz, daylight, dt);
+    }
 
     keyLight.position.set(
       targetPos.x + sunHoriz * 70,
@@ -115,9 +117,6 @@ export function createLighting(scene) {
       targetPos.z + 32
     );
     keyLight.target.position.copy(targetPos);
-
-    const daylight = THREE.MathUtils.clamp((sunElev + 0.12) / 0.55, 0, 1);
-    const sunset = THREE.MathUtils.clamp(1 - Math.abs(sunElev - 0.08) / 0.25, 0, 1);
 
     keyLight.intensity = THREE.MathUtils.lerp(0.55, 2.35, daylight);
     keyLight.color.setHex(0xfff1d6).lerp(_duskSky, sunset * 0.58);

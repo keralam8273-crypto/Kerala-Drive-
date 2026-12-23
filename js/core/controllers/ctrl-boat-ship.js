@@ -50,6 +50,7 @@ export function createBoatShipController(rootEl) {
   const up = (e) => { if (e.pointerId === ptr) ptr = null; };
   listen(helmZone, 'pointerup', up);
   listen(helmZone, 'pointercancel', up);
+  listen(helmZone, 'lostpointercapture', up);
   listen(lever, 'input', () => { throttleVal = Number(lever.value) || 0; });
 
   function update(dt) {

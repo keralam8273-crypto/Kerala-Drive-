@@ -1,6 +1,6 @@
 // File: js/vehicles/police-cruiser.js
 import * as THREE from 'three';
-import { createBlackTintedGlassMaterial, createContactShadow, createWheelAssembly, attachPlates, attachLights } from './base-physics.js';
+import { createBlackTintedGlassMaterial, createContactShadow, createWheelAssembly, attachPlates, attachLights, attachDoorDetails } from './base-physics.js';
 
 export const SPEC = {
   id: 'police-cruiser',
@@ -17,7 +17,9 @@ export const SPEC = {
   chaseHeight: 4.1,
   hoodHeight: 1.5,
   hoodOffset: 0.8,
-  hornPreset: 'car',
+  hornPreset: 'siren',
+  category: 'road',
+  isEmergency: true,
 };
 
 export function createVehicle() {
@@ -48,11 +50,14 @@ export function createVehicle() {
   win.position.set(0, 1.3, -0.2);
   bodyGroup.add(win);
 
-  const lightRed = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.2), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-  lightRed.position.set(-0.24, 1.68, -0.1);
-  const lightBlue = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.2), new THREE.MeshBasicMaterial({ color: 0x2563eb }));
-  lightBlue.position.set(0.24, 1.68, -0.1);
+  const beaconRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.2 });
+  const beaconBlueMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x2563eb, emissiveIntensity: 1.2 });
+  const lightRed = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.22), beaconRedMat);
+  lightRed.position.set(-0.26, 1.68, -0.1);
+  const lightBlue = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.22), beaconBlueMat);
+  lightBlue.position.set(0.26, 1.68, -0.1);
   bodyGroup.add(lightRed, lightBlue);
+  root.userData.emergencyBeacons = { red: beaconRedMat, blue: beaconBlueMat };
 
   const wheels = [];
   for (const [wx, wz] of [[-0.95, 1.44], [0.95, 1.44], [-0.95, -1.44], [0.95, -1.44]]) {
@@ -63,6 +68,7 @@ export function createVehicle() {
   }
   root.userData.wheels = wheels;
 
+  attachDoorDetails(bodyGroup, 0.99, 0.9, 0.25, -0.78);
   attachPlates(bodyGroup, 'KL-00-POL', 2.33, 0.6);
   attachLights(bodyGroup, 0.98, 2.33, 0.78, 0.8);
   root.add(createContactShadow(1.98, 4.65));

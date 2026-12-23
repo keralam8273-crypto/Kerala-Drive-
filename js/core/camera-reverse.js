@@ -7,12 +7,11 @@ const _revLook = new THREE.Vector3();
 let blend = 0;
 
 export function updateRealReverseCamera(camera, vehicleState, isReversingActive, dt) {
-  const targetBlend = isReversingActive ? 1 : 0;
-  blend += (targetBlend - blend) * (1 - Math.exp(-5.5 * dt));
-  if (blend < 0.01) {
+  if (!isReversingActive) {
     blend = 0;
     return false;
   }
+  blend += (1 - blend) * (1 - Math.exp(-6.5 * dt));
 
   const { position, heading, spec } = vehicleState;
   const fwdX = Math.sin(heading);
@@ -33,7 +32,7 @@ export function updateRealReverseCamera(camera, vehicleState, isReversingActive,
   );
 
   // Blend smoothly from the current forward camera position while keeping horizon 100% level
-  camera.position.lerp(_revPos, Math.min(1, blend * (1 - Math.exp(-8 * dt)) + (targetBlend === 1 ? 0.14 : 0)));
+  camera.position.lerp(_revPos, Math.min(1, blend * (1 - Math.exp(-8 * dt)) + 0.14));
   camera.up.set(0, 1, 0);
   camera.lookAt(_revLook);
   return true;

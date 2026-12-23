@@ -1,13 +1,43 @@
 ================================================================================
   KERALA ROADS 3D — PROJECT DEV LOG & ARCHITECTURE MANIFEST
 ================================================================================
-Version:          v1.5.0
+Version:          v1.6.0
 Architecture:     Zero-Build Native ES Modules (Three.js v0.170.0 via CDN importmap)
 Deployment:       GitHub Pages Ready (no bundler, no Node runtime required)
-Counts:           247 JS modules | 17 CSS files | 3 SVG branding assets
+Counts:           253 JS modules | 17 CSS files | 3 SVG branding assets
 Strict Rules:     NO humans/animals | Solid BLACK tinted windows | NO instrumental BGM
                   Safe fictional KL-00 plates | Realistic landmark spacing (360m+)
                   Zero-Combined Single-Responsibility Architecture
+
+--------------------------------------------------------------------------------
+CHANGELOG — v1.6.0 (Audit Step 1 + Step 2 Complete)
+--------------------------------------------------------------------------------
+- CATEGORIZED 1-TAP VEHICLE SWITCHER (js/vehicles/vehicle-category.js,
+  js/phone/apps/contacts.js, js/phone/apps/garage-app.js, js/core/main.js):
+  Added Road / Rail / Water / Air tabs & 1-tap Drive button in both Contacts
+  and Garage. Rail snaps onto active track, Water onto water channel, Air into
+  flight altitude, Road safely back onto highway lane.
+- REAL LIGHTS, EMERGENCY BEACONS & D1->D5 GEAR READOUT (base-physics.js,
+  fire-truck.js, ambulance.js, police-cruiser.js, gear-shifter.js, main.js):
+  Added dedicated bright red brake bar and white reverse-light lenses on all
+  vehicles; animated alternating red/blue emergencyBeacons on Fire Force,
+  Ambulance & Police Cruiser; automatic D1->D5 ratio display inside compact
+  gear shifter icon while keeping P/R/N/D selectable.
+- ANIMATED RAILWAY LEVEL CROSSINGS (js/roads/level-crossing.js,
+  js/traffic/traffic-signals.js, js/core/main.js): Added hinged yellow/black
+  striped boom barriers that smoothly lower when trains come within ~150m,
+  overhead alternating flashing red warning lamps, white stop lines, and live
+  NPC stops behind the stop line synchronized with crossing bell audio.
+- DEDICATED NIGHT SKY (js/environment/night-sky.js, js/core/lighting.js):
+  Added twinkling THREE.Points starfield (480 stars), procedural cratered Moon
+  sprite with lunar halo, and soft moonlight illumination blended smoothly
+  with day/night cycle under try/catch fault isolation.
+- STEP 1 AUDIT FIXES INCLUDED: js/core/clearance-guard.js,
+  js/vehicles/physics-suspension.js, js/vehicles/fire-truck.js (KL-00-FIRE),
+  js/buildings/fire-station.js, 4-lane flared toll-booth.js spaced ~50km apart,
+  off-asphalt barricade placement, sensorBeepEnabled default OFF, unread badge
+  on floating Phone button, Reverse Camera & Orbit Auto-Follow toggles, mobile
+  touch-guard click fix, reset gear z-index fix, and boat/train reverse fix.
 
 --------------------------------------------------------------------------------
 CHANGELOG — v1.5.0 (Emergency Stability, Reset Gear, Ribbon Road & Part 5 Master)

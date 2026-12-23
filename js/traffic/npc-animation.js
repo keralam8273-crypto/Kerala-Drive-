@@ -37,6 +37,9 @@ export function updateNpcAnimation(npc, dt, blinkOn, nightActive) {
     if (lr.tailMat) {
       lr.tailMat.emissiveIntensity = npc.isBraking ? 2.5 : nightActive ? 1.15 : 0.35;
     }
+    if (lr.brakeMat) {
+      lr.brakeMat.emissiveIntensity = npc.isBraking ? 3.2 : nightActive ? 0.28 : 0.05;
+    }
     const ind = npc.indicator || 'none';
     if (lr.indLeftMat) {
       lr.indLeftMat.emissiveIntensity = (ind === 'left' || ind === 'hazard') && blinkOn ? 2.6 : 0;

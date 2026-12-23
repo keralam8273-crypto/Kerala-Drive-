@@ -1,6 +1,6 @@
 // File: js/vehicles/ambulance.js
 import * as THREE from 'three';
-import { createBlackTintedGlassMaterial, createContactShadow, createWheelAssembly, attachPlates, attachLights } from './base-physics.js';
+import { createBlackTintedGlassMaterial, createContactShadow, createWheelAssembly, attachPlates, attachLights, attachDoorDetails } from './base-physics.js';
 
 export const SPEC = {
   id: 'ambulance',
@@ -17,7 +17,9 @@ export const SPEC = {
   chaseHeight: 4.6,
   hoodHeight: 1.9,
   hoodOffset: 1.7,
-  hornPreset: 'ksrtc',
+  hornPreset: 'siren',
+  category: 'road',
+  isEmergency: true,
 };
 
 export function createVehicle() {
@@ -26,7 +28,7 @@ export function createVehicle() {
   root.add(bodyGroup);
   root.userData.bodyGroup = bodyGroup;
 
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3, metalness: 0.15 });
+  const whiteMat = new THREE.MeshPhysicalMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.2, clearcoat: 0.85 });
   const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
   const glassMat = createBlackTintedGlassMaterial();
 
@@ -44,11 +46,14 @@ export function createVehicle() {
   glass.position.set(0, 1.82, 2.02);
   bodyGroup.add(glass);
 
-  const barRed = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.25), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-  barRed.position.set(-0.32, 2.48, 1.6);
-  const barBlue = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.25), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
-  barBlue.position.set(0.32, 2.48, 1.6);
+  const beaconRedMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.2 });
+  const beaconBlueMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x2563eb, emissiveIntensity: 1.2 });
+  const barRed = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.26), beaconRedMat);
+  barRed.position.set(-0.34, 2.48, 1.6);
+  const barBlue = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.26), beaconBlueMat);
+  barBlue.position.set(0.34, 2.48, 1.6);
   bodyGroup.add(barRed, barBlue);
+  root.userData.emergencyBeacons = { red: beaconRedMat, blue: beaconBlueMat };
 
   const wheels = [];
   for (const [wx, wz] of [[-1.02, 1.7], [1.02, 1.7], [-1.02, -1.7], [1.02, -1.7]]) {
@@ -59,6 +64,7 @@ export function createVehicle() {
   }
   root.userData.wheels = wheels;
 
+  attachDoorDetails(bodyGroup, 1.07, 1.32, 1.35, -1.05);
   attachPlates(bodyGroup, 'KL-00-AMB', 2.7, 0.65);
   attachLights(bodyGroup, 1.07, 2.7, 0.85, 0.88);
   root.add(createContactShadow(2.15, 5.5));

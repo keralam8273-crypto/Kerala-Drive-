@@ -525,6 +525,7 @@ function applyWheelSize(sz) {
 applyWheelSize(wheelSize);
 let gearShifter = null;
 let extraDrawer = null;
+let transitions = null;
 let chunksDirty = true;
 let cachedEntries = [];
 
@@ -734,33 +735,84 @@ function applyAllMods() {
   applyTuning(tuning, mods.speedMult, mods.brakeMult);
 }
 
-function spawnVehicleByMod(mod, keepPosition = true) {
+function disposeObject3D(root) {
+  if (!root) return;
+  root.traverse((obj) => {
+    if (obj.geometry && !obj.userData?.sharedGeo) {
+      obj.geometry.dispose();
+    }
+    if (obj.material && !obj.userData?.sharedMat) {
+      if (Array.isArray(obj.material)) {
+        obj.material.forEach((m) => m.dispose());
+      } else {
+        obj.material.dispose();
+      }
+    }
+  });
+}
+
+function spawnVehicleByMod(mod, keepPosition = true, notify = false) {
   const prevPos = vehicleState.position.clone();
   const prevHeading = vehicleState.heading;
   scene.remove(vehicleMesh);
+  disposeObject3D(vehicleMesh);
 
   currentVehicleMod = mod;
   vehicleMesh = mod.createVehicle();
   vehicleState = createVehicleState(mod.SPEC);
+  lowFuelAlerted = false;
+  suspensionState.heave = 0;
+  suspensionState.heaveVel = 0;
+  suspensionState.pitch = 0;
+  suspensionState.pitchVel = 0;
+  suspensionState.roll = 0;
+  suspensionState.rollVel = 0;
+  if (transitions && typeof transitions.reset === 'function') {
+    transitions.reset();
+    hidePrompt();
+  }
+  let switchedToWaterBiome = false;
   if (keepPosition) {
     vehicleState.position.copy(prevPos);
     vehicleState.heading = prevHeading;
     if (mod.SPEC.isBoat) {
+      if (currentBiome.coastalWeight <= 0.35) {
+        const backwater = BIOMES.find((item) => item.id === 'backwater-village') || BIOMES.find((item) => item.coastalWeight > 0.35);
+        if (backwater) {
+          currentBiome = backwater;
+          snowSystem.setActive(!!currentBiome.snowDefault);
+          rainSystem.setIntensity(currentBiome.rainDefault || 0);
+          switchedToWaterBiome = true;
+        }
+      }
+      const roadX = getRoadCenterX(prevPos.z);
+      vehicleState.position.x = Math.min(prevPos.x, roadX - 42);
       vehicleState.position.y = -0.2;
+      vehicleState.heading = 0;
     } else if (mod.SPEC.isAir) {
-      vehicleState.position.y = Math.max(prevPos.y, 6);
-      vehicleState.speed = mod.SPEC.isAirplane ? 32 : 0;
+      vehicleState.position.y = Math.max(prevPos.y, mod.SPEC.isAirplane ? 14 : 7);
+      vehicleState.speed = mod.SPEC.isAirplane ? 34 : 0;
     } else if (mod.SPEC.isTrain) {
       const rx = getRailCenterX(prevPos.z, getRoadCenterX);
       vehicleState.position.x = rx + getTrackLaneOffset(trainTrackIdx, 2);
+      vehicleState.heading = getRailHeading(prevPos.z, getRoadCenterX);
       vehicleState.position.y = 0.34;
     } else {
+      const wasNonRoad = prevPos.y < -0.1 || prevPos.y > 4.0 || Math.abs(prevPos.x - getRoadCenterX(prevPos.z)) > 36;
+      if (wasNonRoad) {
+        const laneSign = drivingSide === 'left' ? 1 : -1;
+        vehicleState.position.x = getRoadCenterX(prevPos.z) + laneSign * 2.5;
+        vehicleState.heading = getRoadHeading(prevPos.z);
+      }
       vehicleState.position.y = 0;
     }
   }
   mods.horn = mod.SPEC.hornPreset || 'car';
   hornAudio.setPreset(mods.horn);
   scene.add(vehicleMesh);
+  if (switchedToWaterBiome) {
+    rebuildWorldAround(vehicleState.position.z, vehicleState.position.x);
+  }
   if (!mod.SPEC.isAir && !mod.SPEC.isBoat) {
     applyPlateMod(vehicleMesh, mod.SPEC.number || mods.plate);
   }
@@ -769,16 +821,25 @@ function spawnVehicleByMod(mod, keepPosition = true) {
   gearShifter?.setGear('D');
   const wv = document.getElementById('widget-vehicle');
   if (wv) wv.textContent = mod.SPEC.name.split(' ')[0];
+  if (notify) {
+    notifBanner.show(
+      switchedToWaterBiome ? 'Moved to Backwaters' : 'Vehicle Switched',
+      `Now driving ${mod.SPEC.name}.`
+    );
+  }
 }
 
-function spawnVehicleById(id) {
+function spawnVehicleById(id, notify = false) {
   const mod = VEHICLE_MODULES.find((m) => m.SPEC.id === id);
-  if (mod) spawnVehicleByMod(mod, true);
+  if (mod) spawnVehicleByMod(mod, true, notify);
 }
 
 // ---------- 2D OPEN-WORLD CHUNK BUILDERS (ZERO VOID IN 360°) ----------
 let sharedStreetPoleGeo = null;
 let sharedStreetPoleMat = null;
+let sharedLampGeo = null;
+let sharedLampMat = null;
+let lastLampEmissive = -1;
 let sharedVillageMat = null;
 let sharedPocketMat = null;
 const sharedGroundMatCache = new Map();
@@ -960,6 +1021,7 @@ function buildCorridorChunk(iz) {
   const terrainZones = { bridges: [], speedBreakers: [], hills: [], culverts: [] };
   let landmark = null;
   let crossingZ = null;
+  let crossingCtrl = null;
   let sportsGateZ = null;
   let sportsTrackX = null;
   let circuitMeta = null;
@@ -1044,6 +1106,8 @@ function buildCorridorChunk(iz) {
   if (!sharedStreetPoleGeo) {
     sharedStreetPoleGeo = new THREE.CylinderGeometry(0.1, 0.14, 6.2, 6);
     sharedStreetPoleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
+    sharedLampGeo = new THREE.BoxGeometry(0.65, 0.2, 0.4);
+    sharedLampMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0 });
   }
   const footOffset = showFootpath ? 2.6 : 1.6;
   for (let lz = 18; lz < len; lz += 42) {
@@ -1054,10 +1118,7 @@ function buildCorridorChunk(iz) {
     if (side === 1 && isSportsChunk) continue;
     const pole = tagShared(new THREE.Mesh(sharedStreetPoleGeo, sharedStreetPoleMat));
     pole.position.set(rx + side * (halfW + footOffset), 3.1, zPos);
-    const lamp = new THREE.Mesh(
-      new THREE.BoxGeometry(0.65, 0.2, 0.4),
-      new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0 })
-    );
+    const lamp = tagShared(new THREE.Mesh(sharedLampGeo, sharedLampMat));
     lamp.position.set(rx + side * (halfW + footOffset - 0.6), 6.2, zPos);
     lamp.userData.nightLamp = true;
     lamps.push(lamp);
@@ -1135,7 +1196,13 @@ function buildCorridorChunk(iz) {
   } else if (iz > 0 && iz % 9 === 3) {
     const lc = buildLevelCrossing(cx, zMid, halfW);
     crossingZ = lc.userData.crossingZ;
-    signalZones.push({ type: 'crossing', z: crossingZ, phaseOffset: iz * 5.7 });
+    crossingCtrl = lc.userData.crossingCtrl;
+    signalZones.push({
+      type: 'crossing',
+      z: crossingZ,
+      phaseOffset: iz * 5.7,
+      isClosed: () => crossingCtrl ? crossingCtrl.isClosed() : false,
+    });
     group.add(lc);
   } else if (iz > 0 && iz % 6 === 2 && currentBiome.coastalWeight > 0.6) {
     group.add(buildFerryCrossing(cx, zMid, halfW));
@@ -1188,16 +1255,23 @@ function buildCorridorChunk(iz) {
     }
   } else if (!isSportsChunk && Math.abs(iz) % 2 === 1 && currentBiome.coastalWeight < 0.7) {
     const type = currentBiome.id === 'mega-city' || currentBiome.id === 'urban-town' ? 'commercial-glass' : 'shop-2floor';
-    const b = BUILDING_BUILDERS[type](Math.abs(iz));
-    const bx = cx + halfW + 18;
-    b.position.set(bx, 0, zStart + 46);
-    b.rotation.y = -Math.PI / 2;
-    group.add(b);
-    obstacles.push({ x: bx, z: zStart + 46, r: 9 });
-    buildings.push({ x: bx, z: zStart + 46, kind: 'shop' });
+    const shopBuilder = BUILDING_BUILDERS[type];
+    if (shopBuilder) {
+      try {
+        const b = shopBuilder(Math.abs(iz));
+        const bx = cx + halfW + 18;
+        b.position.set(bx, 0, zStart + 46);
+        b.rotation.y = -Math.PI / 2;
+        group.add(b);
+        obstacles.push({ x: bx, z: zStart + 46, r: 9 });
+        buildings.push({ x: bx, z: zStart + 46, kind: 'shop' });
+      } catch {
+        // Fault isolation: skip broken roadside shop without halting chunk streaming
+      }
+    }
   }
 
-  return { group, obstacles, roadMats, flags, lamps, signalZones, landmark, crossingZ, sportsGateZ, sportsTrackX, circuitMeta, ponds, buildings, roads, terrainZones, zStart };
+  return { group, obstacles, roadMats, flags, lamps, signalZones, landmark, crossingZ, crossingCtrl, sportsGateZ, sportsTrackX, circuitMeta, ponds, buildings, roads, terrainZones, zStart };
 }
 
 function buildChunk2D(ix, iz) {
@@ -1398,7 +1472,7 @@ const phoneAppCtx = {
     persistSnapshot();
   },
   getSensorBeepEnabled: () => sensorBeepEnabled,
-  setSensorBeepEnabled: (v) => { sensorBeepEnabled = !!v; },
+  setSensorBeepEnabled: (v) => { sensorBeepEnabled = !!v; persistSnapshot(); },
   getMasterSoundEnabled: () => masterSoundEnabled,
   setMasterSoundEnabled(v) {
     masterSoundEnabled = !!v;
@@ -1435,7 +1509,7 @@ const phoneAppCtx = {
   },
   dayNight,
   getTimeScale: () => timeScale,
-  setTimeScale: (s) => { timeScale = s; dayNight.setTimeScale(s); },
+  setTimeScale: (s) => { timeScale = s; dayNight.setTimeScale(s); persistSnapshot(); },
   refuelVehicle() {
     vehicleState.fuel = 100;
     lowFuelAlerted = false;
@@ -1478,14 +1552,23 @@ const phoneAppCtx = {
   getCameraMode: () => cameraMode,
   setCameraMode: (m) => { cameraMode = m; },
   getReverseCameraEnabled: () => reverseCameraEnabled,
-  setReverseCameraEnabled: (v) => { reverseCameraEnabled = !!v; },
+  setReverseCameraEnabled: (v) => { reverseCameraEnabled = !!v; persistSnapshot(); },
   getOrbitFollow: () => orbitState.followHeading !== false,
-  setOrbitFollow: (v) => { orbitState.followHeading = !!v; },
+  setOrbitFollow: (v) => { orbitState.followHeading = !!v; persistSnapshot(); },
+  closePhone: () => phone.toggle(false),
   recoverToRoad: () => {
     const laneSign = drivingSide === 'left' ? 1 : -1;
     vehicleState.position.set(getRoadCenterX(vehicleState.position.z) + laneSign * 2.5, 0, vehicleState.position.z);
     vehicleState.heading = getRoadHeading(vehicleState.position.z);
     vehicleState.speed = 0;
+    vehicleState.pitch = 0;
+    vehicleState.roll = 0;
+    vehicleState.airPitch = 0;
+    vehicleState.airRoll = 0;
+    vehicleState.gear = 'D';
+    gearShifter?.setGear('D');
+    transitions.reset();
+    hidePrompt();
   },
   spawnVehicleById,
 };
@@ -1555,7 +1638,7 @@ document.body.appendChild(extraDrawer.el);
 document.getElementById('btn-phone-toggle')?.addEventListener('click', () => phone.toggle());
 
 // Seamless Water-to-Boat / Land-to-Car transition hook with real approaching boat mesh
-const transitions = createWorldTransitions({
+transitions = createWorldTransitions({
   onNotify: (t, msg) => notifBanner.show(t, msg),
   onPrompt: showPrompt,
   onClearPrompt: hidePrompt,
@@ -1646,6 +1729,10 @@ function collectSaveData() {
     trafficDensity,
     wheelSize,
     masterSoundEnabled,
+    sensorBeepEnabled,
+    reverseCameraEnabled,
+    orbitFollow: orbitState.followHeading !== false,
+    timeScale,
     bookmarks: bookmarks.getAll ? bookmarks.getAll() : [],
   };
 }
@@ -1709,6 +1796,13 @@ function restoreSavedGame() {
   }
   if (saved.wheelSize) applyWheelSize(saved.wheelSize);
   if (typeof saved.masterSoundEnabled === 'boolean') masterSoundEnabled = saved.masterSoundEnabled;
+  if (typeof saved.sensorBeepEnabled === 'boolean') sensorBeepEnabled = saved.sensorBeepEnabled;
+  if (typeof saved.reverseCameraEnabled === 'boolean') reverseCameraEnabled = saved.reverseCameraEnabled;
+  if (typeof saved.orbitFollow === 'boolean') orbitState.followHeading = saved.orbitFollow;
+  if (Number.isFinite(saved.timeScale)) {
+    timeScale = saved.timeScale;
+    dayNight.setTimeScale(timeScale);
+  }
   if (saved.steerSide === 'right' || saved.steerSide === 'left') steerSide = saved.steerSide;
   if (saved.drivingSide === 'right' || saved.drivingSide === 'left') {
     drivingSide = saved.drivingSide;
@@ -1726,12 +1820,19 @@ function restoreSavedGame() {
   spawnVehicleByMod(vMod, false);
   applyAllMods();
   if (saved.position) {
-    vehicleState.position.set(saved.position.x || 0, saved.position.y || 0, saved.position.z || 0);
+    const sx = Number.isFinite(saved.position.x) ? saved.position.x : 0;
+    const sz = Number.isFinite(saved.position.z) ? saved.position.z : 0;
+    let sy = Number.isFinite(saved.position.y) ? saved.position.y : 0;
+    if (vMod.SPEC.isAir) sy = Math.max(sy, vMod.SPEC.isAirplane ? 14 : 7);
+    else if (vMod.SPEC.isBoat) sy = -0.2;
+    else if (vMod.SPEC.isTrain) sy = 0.34;
+    else sy = Math.max(0, sy);
+    vehicleState.position.set(sx, sy, sz);
   }
   vehicleState.heading = Number.isFinite(saved.heading) ? saved.heading : 0;
   vehicleState.distance = Number.isFinite(saved.distance) ? saved.distance : 0;
   vehicleState.fuel = Number.isFinite(saved.fuel) ? saved.fuel : 100;
-  vehicleState.speed = 0;
+  vehicleState.speed = vMod.SPEC.isAirplane ? 34 : 0;
   vehicleState.gear = 'D';
   gearShifter?.setGear('D');
   if (Number.isFinite(saved.hour)) dayNight.setHour(saved.hour);
@@ -1973,7 +2074,7 @@ function tick() {
       chunksDirty = false;
     }
     const entries = cachedEntries;
-    lighting.update(vehicleState.position, dayState, currentBiome.fogColor, currentBiome.fogDensity);
+    lighting.update(vehicleState.position, dayState, currentBiome.fogColor, currentBiome.fogDensity, dt);
     updateArticulatedTrain(trainA, vz, dt);
     updateArticulatedTrain(trainB, vz, dt);
     shipTraffic.update(vz, getRoadCenterX, currentBiome.coastalWeight, menuOrbitAngle * 6, dt);
@@ -1984,11 +2085,9 @@ function tick() {
       updateWaveFlags(allFlagsScratch, menuOrbitAngle * 7.5, windSystem.getStrength());
     }
     const em = dayState.isNight || dayState.isDusk ? 2.2 : 0;
-    for (let i = 0; i < entries.length; i++) {
-      const c = entries[i];
-      if (c.lamps) {
-        for (let j = 0; j < c.lamps.length; j++) c.lamps[j].material.emissiveIntensity = em;
-      }
+    if (sharedLampMat && em !== lastLampEmissive) {
+      sharedLampMat.emissiveIntensity = em;
+      lastLampEmissive = em;
     }
     trafficSpawner.update(
       vehicleState,
@@ -2049,6 +2148,7 @@ function tick() {
     const manualInput = {
       throttle: Math.max(kbIn.throttle, ctrlIn.throttle || 0),
       brake: Math.max(kbIn.brake, ctrlIn.brake || 0),
+      reverse: ctrlIn.reverse || 0,
       steer: kbIn.steer !== 0 ? kbIn.steer : (controlMode === 'tilt' ? tiltSteer : (ctrlIn.steer || 0)),
       handbrake: kbIn.handbrake || 0,
     };
@@ -2127,16 +2227,25 @@ function tick() {
     }
   }
 
-  // Headlights & Indicators
+  // Headlights, Brake Lights, Reverse Lights, Indicators & Emergency Beacons
   const dayState = dayNight.update(dt);
   const lightsActive = vehicleState.lightsOn || dayState.isNight || dayState.isDusk;
+  const isRevGear = vehicleState.gear === 'R' || vehicleState.isReversing || vehicleState.speed < -0.2;
   const lr = vehicleMesh.userData.lightRefs;
   if (lr) {
     lr.beam.intensity = lightsActive ? 2.4 : 0;
     lr.headMat.emissiveIntensity = lightsActive ? 1.8 : 0.3;
-    lr.tailMat.emissiveIntensity = input.brake > 0 ? 2.4 : lightsActive ? 1.2 : 0.35;
+    lr.tailMat.emissiveIntensity = input.brake > 0 ? 2.6 : lightsActive ? 1.2 : 0.35;
+    if (lr.brakeMat) lr.brakeMat.emissiveIntensity = input.brake > 0 ? 3.4 : lightsActive ? 0.3 : 0.06;
+    if (lr.revMat) lr.revMat.emissiveIntensity = isRevGear ? 2.8 : 0;
     lr.indLeftMat.emissiveIntensity = (vehicleState.indicator === 'left' || vehicleState.indicator === 'hazard') && blinkOn ? 2.5 : 0;
     lr.indRightMat.emissiveIntensity = (vehicleState.indicator === 'right' || vehicleState.indicator === 'hazard') && blinkOn ? 2.5 : 0;
+  }
+  const eb = vehicleMesh.userData.emergencyBeacons;
+  if (eb) {
+    const fastFlash = Math.floor(blinkTimer * 6.5) % 2 === 0;
+    if (eb.red) eb.red.emissiveIntensity = fastFlash ? 3.2 : 0.12;
+    if (eb.blue) eb.blue.emissiveIntensity = !fastFlash ? 3.2 : 0.12;
   }
 
   // Throttled 2D Radial Chunk Streaming (dirty-flag cached — ZERO per-frame zone rebuild lag!)
@@ -2154,6 +2263,21 @@ function tick() {
   // Animate Both Bidirectional 10+ Coach Articulated Trains
   updateArticulatedTrain(trainA, vehicleState.position.z, dt);
   updateArticulatedTrain(trainB, vehicleState.position.z, dt);
+
+  // Animate Level Crossing Boom Barriers & Flashing Red Warning Lamps (lowers when train within ~150m)
+  let anyCrossingClosedNearPlayer = false;
+  for (let i = 0; i < entries.length; i++) {
+    const ctrl = entries[i].crossingCtrl;
+    if (!ctrl) continue;
+    const trainNear =
+      Math.abs(trainA.centerZ - ctrl.z) < 150 ||
+      Math.abs(trainB.centerZ - ctrl.z) < 150 ||
+      (vehicleState.spec.isTrain && Math.abs(vehicleState.position.z - ctrl.z) < 150);
+    const closed = ctrl.update(trainNear, blinkOn, dt);
+    if (closed && Math.abs(ctrl.z - vehicleState.position.z) < 42) {
+      anyCrossingClosedNearPlayer = true;
+    }
+  }
 
   // Smart AI NPC Traffic & Marine Ship Traffic
   trafficSpawner.update(
@@ -2226,9 +2350,9 @@ function tick() {
   }
   const rainWet = rainSystem.getIntensity();
   const lampEmissive = dayState.isNight || dayState.isDusk ? 2.2 : 0;
-  for (let i = 0; i < entries.length; i++) {
-    const c = entries[i];
-    if (c.lamps) for (let j = 0; j < c.lamps.length; j++) c.lamps[j].material.emissiveIntensity = lampEmissive;
+  if (sharedLampMat && lampEmissive !== lastLampEmissive) {
+    sharedLampMat.emissiveIntensity = lampEmissive;
+    lastLampEmissive = lampEmissive;
   }
   rainSystem.update(vehicleState.position, dt);
   snowSystem.update(vehicleState.position, dt);
@@ -2239,11 +2363,13 @@ function tick() {
     vehicleState.position,
     dayState,
     currentBiome.fogColor,
-    currentBiome.fogDensity + fogCtrl.getExtraFog()
+    currentBiome.fogDensity + fogCtrl.getExtraFog(),
+    dt
   );
 
-  // Audio synthesis (respects Master Sound toggle)
+  // Audio synthesis & automated D1->D5 Gear Readout
   const speedKmh = Math.abs(vehicleState.speed) * 3.6;
+  gearShifter?.setDriveSpeedKmh?.(speedKmh);
   if (masterSoundEnabled) {
     engineAudio.update(speedKmh, vehicleState.spec.isElectric, vehicleState.spec.length > 8);
     rainAudio.update(rainWet);
@@ -2251,15 +2377,9 @@ function tick() {
     windAudio.update(speedKmh, windSystem.getStrength());
     vocalHumming.update(dt);
 
-    let nearCrossing = false;
-    for (let i = 0; i < entries.length; i++) {
-      const c = entries[i];
-      if (c.crossingZ && Math.abs(c.crossingZ - vehicleState.position.z) < 32) {
-        nearCrossing = true;
-        break;
-      }
-    }
-    bellAudio.update(nearCrossing, dt);
+    bellAudio.update(anyCrossingClosedNearPlayer, dt);
+  } else {
+    bellAudio.update(false, dt);
   }
 
   if (vehicleState.fuel < 18 && !lowFuelAlerted && !vehicleState.spec.isAir) {
@@ -2321,6 +2441,7 @@ window.addEventListener('beforeunload', () => {
   activeController?.destroy?.();
   gearShifter?.destroy?.();
   extraDrawer?.destroy?.();
+  disposeObject3D(vehicleMesh);
   trafficSpawner.clearAll();
   shipTraffic.dispose();
   raceOpponents.clear();

@@ -75,6 +75,18 @@ export function attachLights(group, halfWidth, halfLength, yFront = 0.85, yRear 
     emissiveIntensity: 0.4,
     roughness: 0.25,
   });
+  const brakeMat = new THREE.MeshStandardMaterial({
+    color: 0x7f1d1d,
+    emissive: 0xff1f1f,
+    emissiveIntensity: 0.08,
+    roughness: 0.2,
+  });
+  const revMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    emissive: 0xffffff,
+    emissiveIntensity: 0,
+    roughness: 0.16,
+  });
   const indLeftMat = new THREE.MeshStandardMaterial({ color: 0x78350f, emissive: 0xf59e0b, emissiveIntensity: 0 });
   const indRightMat = new THREE.MeshStandardMaterial({ color: 0x78350f, emissive: 0xf59e0b, emissiveIntensity: 0 });
 
@@ -89,6 +101,18 @@ export function attachLights(group, halfWidth, halfLength, yFront = 0.85, yRear 
   const tlR = tlL.clone();
   tlR.position.x = halfWidth * 0.66;
   group.add(tlL, tlR);
+
+  // Dedicated center high-mount & side brake lenses (flare bright red when braking)
+  const brakeBar = new THREE.Mesh(new THREE.BoxGeometry(Math.min(0.95, halfWidth * 0.9), 0.08, 0.07), brakeMat);
+  brakeBar.position.set(0, yRear + 0.24, -halfLength - 0.025);
+  group.add(brakeBar);
+
+  // Dedicated crisp white reverse-light lenses (glow bright white in R gear)
+  const revL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.08), revMat);
+  revL.position.set(-halfWidth * 0.34, yRear - 0.02, -halfLength - 0.028);
+  const revR = revL.clone();
+  revR.position.x = halfWidth * 0.34;
+  group.add(revL, revR);
 
   const indFL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.09), indLeftMat);
   indFL.position.set(-halfWidth * 0.88, yFront - 0.04, halfLength + 0.03);
@@ -108,7 +132,7 @@ export function attachLights(group, halfWidth, halfLength, yFront = 0.85, yRear 
   group.add(beam);
   group.add(beam.target);
 
-  group.userData.lightRefs = { headMat, tailMat, indLeftMat, indRightMat, beam };
+  group.userData.lightRefs = { headMat, tailMat, brakeMat, revMat, indLeftMat, indRightMat, beam };
 }
 
 /**

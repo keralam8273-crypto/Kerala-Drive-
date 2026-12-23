@@ -1,5 +1,5 @@
 // File: js/traffic/traffic-signals.js
-// Stops NPC vehicles strictly at red lights, level crossings, and toll barriers
+// Stops NPC vehicles strictly at red lights, live animated level crossings, and toll barriers
 export function evaluateSignalStop(npc, signalZones, simTime) {
   const dir = npc.direction;
   let mustStop = false;
@@ -20,9 +20,11 @@ export function evaluateSignalStop(npc, signalZones, simTime) {
         break;
       }
     } else if (zone.type === 'crossing') {
-      // Periodic passing-train warning gate stop
-      const phase = ((simTime + zone.phaseOffset) % 45 + 45) % 45;
-      if (phase > 36 && distAlong > 5.0 && distAlong < 28) {
+      // Stop cleanly behind white stop line (~7m before rails) whenever real boom barriers are lowered
+      const barrierDown = typeof zone.isClosed === 'function'
+        ? zone.isClosed()
+        : (((simTime + zone.phaseOffset) % 45 + 45) % 45) > 36;
+      if (barrierDown && distAlong > 6.5 && distAlong < 28) {
         mustStop = true;
         reason = 'level-crossing';
         break;
